@@ -5565,7 +5565,7 @@ def read_in(msg):
         print('Interrupted.')
     except EOFError:
         # stdin is exhausted or not interactive: decline (treat as "no")
-        print()
+        pass
 
     enable_sigint_handler()
     return message

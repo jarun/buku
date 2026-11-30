@@ -2225,11 +2225,15 @@ def normalize_range(db_len, low, high):
     return (n_low, n_high)
 
 
-def test_read_in_returns_none_on_eof():
+def test_read_in_returns_none_on_eof(capsys):
     from buku import read_in
 
     with mock.patch('builtins.input', side_effect=EOFError):
         assert read_in('Proceed? (y/n): ') is None
+
+    # decline silently: a closed stdin (e.g. a pipe) must not leak stray
+    # newlines into stdout
+    assert capsys.readouterr().out == ''
 
 
 def test_update_all_prompt_eof(bukuDb):
