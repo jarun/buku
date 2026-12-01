@@ -3576,11 +3576,17 @@ PROMPT KEYS:
 ConverterResult = TypedDict('ConverterResult', {'data': str, 'count': int})
 
 
+def _org_tag_char(ch: str) -> str:
+    """Keep letters, Nd, Nl, combining marks, '_' and '@'; replace the rest with a space."""
+    cat = unicodedata.category(ch)
+    return ch if ch in '_@' or cat[0] in 'LM' or cat in ('Nd', 'Nl') else ' '
+
+
 def convert_tags_to_org_mode_tags(tags: str) -> str:
     """convert buku tags to org-mode compatible tags."""
     if tags != DELIM:
         buku_tags = tags.split(DELIM)[1:-1]
-        buku_tags = [re.sub(r'[^a-zA-Z0-9_@]', ' ', tag) for tag in buku_tags]
+        buku_tags = [''.join(_org_tag_char(c) for c in tag) for tag in buku_tags]
         buku_tags = [re.sub(r'\s+', ' ', tag) for tag in buku_tags]
         buku_tags = taglist(x.replace(' ', '_') for x in buku_tags)
         if buku_tags:

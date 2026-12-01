@@ -1221,6 +1221,13 @@ def test_convert_bookmark_set_rss_is_valid_xml():
         [",##tag##,", " :_tag_:\n"],
         [",##tag##,!!tag!!,", " :_tag_:\n"],
         [",home / personal,", " :home_personal:\n"],
+        [",café,ünï,", " :café:ünï:\n"],
+        [",кот,пёс,", " :кот:пёс:\n"],
+        [",日本語 タグ,", " :日本語_タグ:\n"],
+        [",m²,work,", " :m_:work:\n"],
+        [",②,", " :_:\n"],
+        [",item５,", " :item５:\n"],
+        [",а\u0301,", " :а\u0301:\n"],
     ],
 )
 def test_convert_tags_to_org_mode_tags(tags, data):
@@ -1228,6 +1235,16 @@ def test_convert_tags_to_org_mode_tags(tags, data):
 
     res = convert_tags_to_org_mode_tags(tags)
     assert res == data
+
+
+def test_org_export_import_keeps_unicode_tags(tmpdir):
+    from buku import convert_bookmark_set, import_org
+
+    bms = [(1, 'http://example.com', 'Example', ',café,кот,item５,m²,work,', '', 0)]
+    p = tmpdir.join('roundtrip.org')
+    p.write(convert_bookmark_set(bms, export_type='org')['data'])
+    res = list(import_org(p.strpath, None))
+    assert res[0][:3] == ('http://example.com', 'Example', ',café,item５,m_,work,кот,')
 
 
 @pytest.mark.parametrize('charset', ['ISO-8859-1', 'UTF-8'])
