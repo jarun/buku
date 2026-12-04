@@ -3576,10 +3576,19 @@ PROMPT KEYS:
 ConverterResult = TypedDict('ConverterResult', {'data': str, 'count': int})
 
 
-def _org_tag_char(ch: str) -> str:
-    """Keep letters, Nd, Nl, combining marks, '_' and '@'; replace the rest with a space."""
-    cat = unicodedata.category(ch)
-    return ch if ch in '_@' or cat[0] in 'LM' or cat in ('Nd', 'Nl') else ' '
+# Org's `org-tag-re` uses `[[:alnum:]_@#%]+`. In Emacs 31.1, `[:alnum:]` matches
+# Unicode letters (L*), marks (M*), and decimal/letter numbers (Nd, Nl), excluding
+# Other Numbers (No, e.g. '²', '②'):
+# - `org-tag--valid-char-set` in lisp/org/org.el
+#   https://github.com/emacs-mirror/emacs/blob/emacs-31.1/lisp/org/org.el#L677-L679
+# - `ISALNUM()` in src/regex-emacs.c
+#   https://github.com/emacs-mirror/emacs/blob/emacs-31.1/src/regex-emacs.c#L125-L129
+# - `alphanumericp()` in src/character.c
+#   https://github.com/emacs-mirror/emacs/blob/emacs-31.1/src/character.c#L977-L997
+ORG_TAG_CHAR_ALNUM = re.compile(r'^(L.|M.|Nd|Nl)$')  # letter, mark/diacritic, or Nd/Nl digit
+# Org docs also allow '#' and '%', but buku replaces them with '_' (see tests)
+ORG_TAG_CHAR_EXTRA = '_@'
+_org_tag_char = lambda c: c if c in ORG_TAG_CHAR_EXTRA or ORG_TAG_CHAR_ALNUM.match(unicodedata.category(c)) else ' '
 
 
 def convert_tags_to_org_mode_tags(tags: str) -> str:

@@ -1221,13 +1221,14 @@ def test_convert_bookmark_set_rss_is_valid_xml():
         [",##tag##,", " :_tag_:\n"],
         [",##tag##,!!tag!!,", " :_tag_:\n"],
         [",home / personal,", " :home_personal:\n"],
-        [",café,ünï,", " :café:ünï:\n"],
-        [",кот,пёс,", " :кот:пёс:\n"],
-        [",日本語 タグ,", " :日本語_タグ:\n"],
-        [",m²,work,", " :m_:work:\n"],
-        [",②,", " :_:\n"],
-        [",item５,", " :item５:\n"],
-        [",а\u0301,", " :а\u0301:\n"],
+        [",café,ünï,", " :café:ünï:\n"],              # Latin letters with diacritics (Ll)
+        [",кот,пёс,", " :кот:пёс:\n"],                # Cyrillic letters (Ll)
+        [",日本語 タグ,", " :日本語_タグ:\n"],         # CJK letters (Lo) with space
+        [",m²,work,", " :m_:work:\n"],                # superscript digit (No -> '_')
+        [",②,", " :_:\n"],                            # circled digit (No -> '_')
+        [",item５,", " :item５:\n"],                  # fullwidth decimal digit (Nd)
+        [",partⅻ,", " :partⅻ:\n"],                   # Roman numeral letter number (Nl)
+        [",а\u0301,", " :а\u0301:\n"],                # combining acute accent (Mn)
     ],
 )
 def test_convert_tags_to_org_mode_tags(tags, data):
