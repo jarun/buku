@@ -1681,7 +1681,10 @@ class BukuDb:
 
         args, clauses = [], []
         if regex:
-            for field, deep, param in tokens:
+            for field, deep, param, *extra in tokens:
+                if extra:
+                    raise ValueError('commas are illegal in tag names (and therefore in regexes); '
+                                     'tag search applies to individual tags')
                 clauses += [field + ' REGEXP ?']
                 args += [param]
         else:
