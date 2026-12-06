@@ -1218,9 +1218,16 @@ def test_convert_bookmark_set_rss_is_valid_xml():
         [",tag1,tag2,", " :tag1:tag2:\n"],
         [",word1 word2,", " :word1_word2:\n"],
         [",word1:word2,", " :word1_word2:\n"],
-        [",##tag##,", " :_tag_:\n"],
-        [",##tag##,!!tag!!,", " :_tag_:\n"],
+        [',##tag##,%%tag%%,', ' :##tag##:%%tag%%:\n'],
+        [',$$tag$$,!!tag!!,', ' :_tag_:\n'],
         [",home / personal,", " :home_personal:\n"],
+        [',café,ünï,', ' :café:ünï:\n'],               # Latin letters with diacritics (Ll)
+        [',кот,пёс,', ' :кот:пёс:\n'],                 # Cyrillic letters (Ll)
+        [',日本語,タグ,', ' :タグ:日本語:\n'],         # CJK letters (Lo)
+        [',m²,②,work,', ' :_:m_:work:\n'],             # superscript & circled digits (No -> '_')
+        [',item５,', ' :item５:\n'],                   # fullwidth decimal digit (Nd)
+        [',partⅻ,', ' :partⅻ:\n'],                     # Roman numeral letter number (Nl)
+        [',а\u0301,', ' :а\u0301:\n'],                 # combining acute accent (Mn)
     ],
 )
 def test_convert_tags_to_org_mode_tags(tags, data):
@@ -1228,6 +1235,16 @@ def test_convert_tags_to_org_mode_tags(tags, data):
 
     res = convert_tags_to_org_mode_tags(tags)
     assert res == data
+
+
+def test_org_export_import_keeps_unicode_tags(tmpdir):
+    from buku import convert_bookmark_set, import_org
+
+    bms = [(1, 'http://example.com', 'Example', ',café,кот,item５,m²,work,#tag,%pct,', '', 0)]
+    p = tmpdir.join('roundtrip.org')
+    p.write(convert_bookmark_set(bms, export_type='org')['data'])
+    res = list(import_org(p.strpath, None))
+    assert res[0][:3] == ('http://example.com', 'Example', ',#tag,%pct,café,item５,m_,work,кот,')
 
 
 @pytest.mark.parametrize('charset', ['ISO-8859-1', 'UTF-8'])

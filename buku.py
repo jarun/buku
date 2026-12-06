@@ -3576,11 +3576,25 @@ PROMPT KEYS:
 ConverterResult = TypedDict('ConverterResult', {'data': str, 'count': int})
 
 
+# Org's `org-tag-re` uses `[[:alnum:]_@#%]+`. As of Emacs 31.1, `[:alnum:]`
+# matches Unicode letters (L*), marks (M*), and decimal/letter numbers (Nd, Nl),
+# excluding Other Numbers (No, e.g. '²', '②'):
+# - `org-tag--valid-char-set` in lisp/org/org.el
+#   https://github.com/emacs-mirror/emacs/blob/emacs-31.1/lisp/org/org.el#L677-L679
+# - `ISALNUM()` in src/regex-emacs.c
+#   https://github.com/emacs-mirror/emacs/blob/emacs-31.1/src/regex-emacs.c#L125-L129
+# - `alphanumericp()` in src/character.c
+#   https://github.com/emacs-mirror/emacs/blob/emacs-31.1/src/character.c#L977-L997
+ORG_TAG_CHAR_ALNUM = re.compile(r'^(L.|M.|Nd|Nl)$')  # letter, mark/diacritic, or Nd/Nl digit
+ORG_TAG_CHAR_EXTRA = '_@#%'                          # https://orgmode.org/manual/Tags.html
+_org_tag_char = lambda c: c if c in ORG_TAG_CHAR_EXTRA or ORG_TAG_CHAR_ALNUM.match(unicodedata.category(c)) else ' '
+
+
 def convert_tags_to_org_mode_tags(tags: str) -> str:
     """convert buku tags to org-mode compatible tags."""
     if tags != DELIM:
         buku_tags = tags.split(DELIM)[1:-1]
-        buku_tags = [re.sub(r'[^a-zA-Z0-9_@]', ' ', tag) for tag in buku_tags]
+        buku_tags = [''.join(_org_tag_char(c) for c in tag) for tag in buku_tags]
         buku_tags = [re.sub(r'\s+', ' ', tag) for tag in buku_tags]
         buku_tags = taglist(x.replace(' ', '_') for x in buku_tags)
         if buku_tags:
