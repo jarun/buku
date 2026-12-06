@@ -727,6 +727,54 @@ def test_import_rss_skips_entries_without_link(tmpdir):
     res = list(import_rss(p.strpath, None))
     assert res == [('http://example.com', 'ok', ',', None, 0, True, False)]
 
+
+@pytest.mark.parametrize('desc', [
+    'desc with & ampersand "quotes" and <angle> chars',
+    '<p>foo</p><p>bar</p>',  # description that is itself HTML must round-trip too
+])
+@pytest.mark.parametrize('extension', ['.rss', '.atom'])
+def test_import_rss_export_roundtrip(tmpdir, extension, desc):
+    """Description must survive a buku RSS/Atom export -> import round-trip (issue #936)."""
+    from buku import BookmarkVar, convert_bookmark_set, import_rss
+
+    data = convert_bookmark_set(
+        [BookmarkVar(1, 'http://example.com', 'title & more', ',tag one,tag two,', desc)],
+        'rss')['data']
+    p = tmpdir.mkdir('roundtrip').join('test' + extension)
+    p.write(data)
+
+    for _ in range(3):  # corruption used to accumulate with every round-trip
+        res = list(import_rss(p.strpath, None))
+        assert res == [('http://example.com', 'title & more', ',tag one,tag two,', desc, 0, True, False)]
+        data = convert_bookmark_set(
+            [BookmarkVar(1, res[0][0], res[0][1], res[0][2], res[0][3])], 'rss')['data']
+        p.write(data)
+
+
+@pytest.mark.parametrize('content, exp_desc', [
+    # html content is entity-unescaped but otherwise preserved verbatim;
+    # in particular the <p> wrapper of feed content is not stripped
+    ('<![CDATA[<p>foo</p><p>bar</p>]]>', '<p>foo</p><p>bar</p>'),
+    ('<![CDATA[<p>desc with &amp; ampersand</p>]]>', '<p>desc with & ampersand</p>'),
+    ('<![CDATA[plain text]]>', 'plain text'),
+    ('<![CDATA[<p>&lt;b&gt;bold&lt;/b&gt;</p>]]>', '<p><b>bold</b></p>'),
+])
+def test_import_rss_html_content(tmpdir, content, exp_desc):
+    """html content must be unescaped on import, without stripping wrappers (issue #936)."""
+    from buku import import_rss
+
+    p = tmpdir.mkdir('htmlcontent').join('test.rss')
+    p.write(f'''<feed xmlns="http://www.w3.org/2005/Atom">
+        <entry>
+            <title>text1</title>
+            <link href="http://example.com"/>
+            <content type="html">{content}</content>
+        </entry>
+    </feed>
+    ''')
+    res = list(import_rss(p.strpath, None))
+    assert res[0][3] == exp_desc
+
 @pytest.mark.parametrize('tags, newtag, exp_tags', [
     ('', None, ','), ('', 'new tag', ',new tag,'),
     ('tag1: ::tag2:tag::3:tag4:: :tag:::5: ta g::6:: ', None, ',tag1,:tag2,tag:3,tag4:,tag::5,ta g:6:,'),
