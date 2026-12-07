@@ -4555,7 +4555,8 @@ def fetch_data(
         manager = get_PoolManager()
 
         while True:
-            resp = manager.request(method, url, retries=Retry(redirect=10))
+            # fetch webpage, following up to 10 redirects, without retrying on HTTP 413/429/503
+            resp = manager.request(method, url, retries=Retry(redirect=10, respect_retry_after_header=False))
             page_status = resp.status
 
             if resp.status == 200:
