@@ -589,6 +589,44 @@ def test_fetch_data_delays_before_forbidden_retry():
     sleep.assert_called_once_with(1)
 
 
+@pytest.mark.slow
+def test_fetch_data_does_not_wait_on_retry_after():
+    """A 429 with Retry-After must be reported, not retried (#944)."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    import buku
+
+    hits = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            hits.append(self.path)
+            self.send_response(429)
+            self.send_header('Retry-After', '120')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(('127.0.0.1', 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = 'http://127.0.0.1:%d/wiki/Tunnel' % server.server_port
+    try:
+        with mock.patch('buku.MYHEADERS', {'User-Agent': buku.USER_AGENT}), mock.patch('buku.MYPROXY', None), \
+                mock.patch('urllib3.util.retry.time.sleep') as sleep:
+            res = buku.fetch_data(url)
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    sleep.assert_not_called()
+    assert hits == ['/wiki/Tunnel']
+    assert res == FetchResult(url, fetch_status=429)
+
+
 @pytest.mark.vcr("tests/vcr_cassettes/test_fetch_data_with_url.yaml")
 @pytest.mark.parametrize(
     "url, exp_res",
