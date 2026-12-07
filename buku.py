@@ -24,6 +24,7 @@ import codecs
 import collections
 import contextlib
 import email.message
+import html
 import json
 import locale
 import logging
@@ -3607,7 +3608,6 @@ def convert_bookmark_set(
     -------
         converted data and count of converted bookmark set
     """
-    import html
     assert export_type in ['markdown', 'html', 'org', 'xbel', 'rss']
     #  compatibility
     resultset = bookmark_vars(bookmark_set)
@@ -3681,7 +3681,7 @@ def convert_bookmark_set(
                 out += '        <category term="%s"/>\n' % _tag
             if row.desc:
                 _desc = html.escape(row.desc).encode('ascii', 'xmlcharrefreplace').decode('utf-8')
-                out += '        <content type="html"> <![CDATA[ <p>%s</p> ]]> </content>\n' % _desc
+                out += '        <content type="html"><![CDATA[%s]]></content>\n' % _desc
             out += '    </entry>\n'
             count += 1
 
@@ -3847,8 +3847,12 @@ def import_rss(filepath: str, newtag: Optional[str]):
             tags = ','.join([tag.attrib['term'] for tag in entry.findall('atom:category', ns) if 'term' in tag.attrib])
             if newtag is not None:
                 tags = newtag + ',' + tags
-            desc = entry.find('atom:content', ns)
-            desc = desc.text if desc is not None else None
+            content = entry.find('atom:content', ns)
+            desc = content.text if content is not None else None  # text-only XML nodes are falsy
+            if desc and content.get('type') == 'html':
+                # the exporter HTML-escapes the description inside a CDATA section, so undo the escaping on import
+                # to keep export -> import round-trips lossless; content of external feeds is preserved verbatim otherwise
+                desc = html.unescape(desc)
             yield (url, title.text if title is not None else None, delim_wrap(tags), desc, 0, True, False)
 
 def import_org(filepath: str, newtag: Optional[str]):
