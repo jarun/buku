@@ -35,6 +35,11 @@ To get started right away, jump to the [Quickstart](#quickstart) section. `buku`
 
 `buku` is a library too! There are several related projects, including a browser plug-in.
 
+<p align="center">
+<a href="https://repospin.dev/r/jarun/buku"><img src="https://repospin.dev/badge.svg" alt="Try it live"></a>
+<a href="https://repospin.dev/r/jarun/buku?mode=terminal"><img src="https://repospin.dev/badge.svg?label=cli" alt="Try the CLI live"></a>
+</p>
+
 ### Table of Contents
 
 - [Features](#features)
