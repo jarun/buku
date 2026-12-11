@@ -12,6 +12,7 @@ _**Note: see [the runner script](https://github.com/jarun/buku/wiki/Bukuserver-%
   - [Using Docker Compose](#using-docker-compose)
 - [Webserver options](#webserver-options)
 - [Configuration](#configuration)
+- [Bookmarklet](#bookmarklet)
 - [API](#api)
 - [Screenshots](#screenshots)
 
@@ -187,6 +188,39 @@ a technique used to identify and track a person's web browsing habits.
 
 It is important to note that favicon can potentially be exploited in this way.
 
+### Bookmarklet
+
+The bookmarklet opens a popup for saving the page you are reading to your
+running Bukuserver instance.
+
+1. Open the Bukuserver home page in your browser.
+2. Drag the **✚ Add to Buku** link to your browser's bookmarks toolbar.
+3. Visit a page you want to save. Optionally select text to use as its description.
+4. Click **✚ Add to Buku** in the toolbar. Allow the popup if your browser blocks it.
+5. Review the bookmark in the popup and save it.
+
+For a new URL, the form starts with the page URL, title and description.
+Selected text takes precedence over the page's description metadata; descriptions
+longer than 4,000 characters are truncated with an alert. If the URL already
+exists, the popup opens the existing bookmark for editing instead of creating a
+duplicate. The selected text and page metadata do not overwrite that bookmark.
+
+The bookmarklet uses the server's generated address. If
+`BUKUSERVER_SERVER_NAME` is set, that value supplies the host and port; otherwise,
+they come from the request used to load the home page. The generated address must
+be reachable from the browser when you use the bookmarklet. Install it again if
+you change the server address.
+
+To open the bookmarklet without a mouse, expand **Location Bar (keyboard-only) shortcut**
+on the Bukuserver home page and follow the instructions for your browser.
+You can still activate it from the bookmarks toolbar.
+
+To customize the bookmarklet, copy its [source](bookmarklet.js) into a bookmarklet
+editor. Replace `{{url}}` in the `url = "{{url}}" +` line with the Bukuserver
+address as it appears in your browser, followed by `/bookmarklet` (for example,
+`http://localhost:5000/bookmarklet` if your server is at `http://localhost:5000`).
+Save the resulting bookmarklet in your browser.
+
 ### API
 
 Bukuserver implements a RESTful API that provides an HTTP-based interface for the main functionality.
@@ -219,6 +253,15 @@ _**Note: more screenshots (to show off `default` & `slate` themes) can be found 
   </a>
 </p>
 <p align="center"><i>home page</i></p>
+
+<p><br><br></p>
+<p align="center">
+  <a href="https://github.com/Buku-dev/buku-docs/blob/v5.0-bootstrap4/bukuserver/theme-default/bookmark-create-popup.png?raw=true">
+    <img src="https://github.com/Buku-dev/buku-docs/blob/v5.0-bootstrap4/bukuserver/theme-default/bookmark-create-popup.png"
+         alt="bookmarklet popup (create bookmark)" width="650"/>
+  </a>
+</p>
+<p align="center"><i>bookmarklet popup (create bookmark)</i></p>
 
 <p><br><br></p>
 <p align="center">
