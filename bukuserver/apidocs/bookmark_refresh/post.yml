@@ -1,8 +1,9 @@
 Refresh bookmark data from fetched resource.
 ---
-#POST /api/bookmarks/{index}/refresh
+#POST /api/bookmarks/{index}/refresh  threads=
 
 tags: [Util]
+consumes: ['application/x-www-form-urlencoded']
 
 parameters:
   - name: index
@@ -10,6 +11,11 @@ parameters:
     required: true
     type: integer
     minimum: 1
+  - name: threads
+    in: formData
+    type: integer
+    minimum: 1
+    default: 4
 
 responses:
   200:

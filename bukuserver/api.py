@@ -111,7 +111,7 @@ def refresh_bookmark(index: T.Optional[int]):
     with DB.get() as bdb:
         if index and not bdb.get_rec_by_id(index):
             return Response.BOOKMARK_NOT_FOUND()
-        result_flag = bdb.refreshdb(index or None, request.form.get('threads', 4))
+        result_flag = bdb.refreshdb(index or None, request.form.get('threads', 4, type=int))
         return Response.from_flag(result_flag)
 
 @swag_from('./apidocs/bookmarks_reorder/post.yml')
