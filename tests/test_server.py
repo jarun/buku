@@ -179,13 +179,14 @@ def test_api_bookmark_delete(client, d_url):
     assert_response(rd, Response.SUCCESS)
 
 
+@pytest.mark.parametrize('data', [None, {'threads': '2'}])
 @pytest.mark.parametrize('api_url', ['/api/bookmarks/refresh', '/api/bookmarks/1/refresh'])
-def test_api_bookmark_refresh(client, api_url):
+def test_api_bookmark_refresh(client, api_url, data):
     url = 'http://google.com'
     with mock_fetch(title='Google'):
         rd = client.post('/api/bookmarks', json={'url': url})
         assert_response(rd, Response.SUCCESS, {'index': 1})
-        rd = client.post(api_url)
+        rd = client.post(api_url, data=data)
         assert_response(rd, Response.SUCCESS)
     rd = client.get('/api/bookmarks/1')
     assert_response(rd, Response.SUCCESS, {'description': '', 'tags': [], 'title': 'Google', 'url': url})
