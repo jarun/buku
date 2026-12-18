@@ -23,6 +23,11 @@ responses:
     schema:
       $ref: '#/definitions/Response:NotFound:Tag'
 
+  405:
+    description: Request rejected (due to server settings)
+    schema:
+      $ref: '#/definitions/Response:MethodNotAllowed'
+
   409:
     description: Failed to delete
     schema:

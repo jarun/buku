@@ -47,6 +47,11 @@ responses:
               example: 200
               description: HTTP response code or null (e.g. if network error occurred)
 
+  405:
+    description: Request rejected (due to server settings)
+    schema:
+      $ref: '#/definitions/Response:MethodNotAllowed'
+
   409:
     description: Operation could not be executed
     schema:
