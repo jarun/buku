@@ -41,6 +41,11 @@ responses:
               example: 0
               description: 1 indicates that the input did not contain a fetchable URL (and therefore no request was sent)
 
+  405:
+    description: Request rejected (due to server settings)
+    schema:
+      $ref: '#/definitions/Response:MethodNotAllowed'
+
   409:
     description: Operation could not be executed
     schema:

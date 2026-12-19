@@ -42,19 +42,41 @@ def test_cli(args, word):
 
 
 @pytest.fixture
-def client(tmp_path):
+def app(tmp_path):
     test_db = tmp_path / 'test.db'
     app = server.create_app(test_db.as_posix())
-    client = app.test_client()
-    yield client
+    yield app
     flask.g.bukudb.close()
     os.remove(test_db)
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
 
 
 def test_home(client):
     rd = client.get('/')
     assert rd.status_code == 200
     assert not flask.g.bukudb.get_rec_all()
+
+
+@pytest.fixture
+def readonly_client(app):
+    app.config.update({'BUKUSERVER_READONLY': True})
+    return app.test_client()
+
+
+def test_api_readonly(readonly_client):
+    rd = readonly_client.get('/api/bookmarks')
+    assert_response(rd, Response.SUCCESS, {'bookmarks': []})
+
+    rd = readonly_client.post('/api/bookmarks', json={'url': 'http://example.com'})
+    assert_response(rd, Response.METHOD_NOT_ALLOWED, {'error': 'Operation is disabled in read-only mode.'})
+    rd = readonly_client.delete('/api/bookmarks')
+    assert_response(rd, Response.METHOD_NOT_ALLOWED, {'error': 'Operation is disabled in read-only mode.'})
+    rd = readonly_client.post('/api/bookmarks/refresh')
+    assert_response(rd, Response.METHOD_NOT_ALLOWED, {'error': 'Operation is disabled in read-only mode.'})
 
 
 @pytest.mark.parametrize('method, url, exp_res, data', [

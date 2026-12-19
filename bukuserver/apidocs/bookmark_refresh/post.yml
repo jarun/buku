@@ -28,6 +28,11 @@ responses:
     schema:
       $ref: '#/definitions/Response:NotFound:Bookmark'
 
+  405:
+    description: Request rejected (due to server settings)
+    schema:
+      $ref: '#/definitions/Response:MethodNotAllowed'
+
   409:
     description: Failure
     schema:
