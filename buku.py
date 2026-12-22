@@ -3817,7 +3817,8 @@ def import_md(filepath: str, newtag: Optional[str]):
         Parsed result.
     """
     # Supported Markdown format: `[title](url) <!-- TAGS: tags -->` (or `<url> <!-- TAGS: tags -->`)
-    _named_link, _raw_link = r'\[(?P<title>.*)\]\((?P<url>.+)\)', r'\<(?P<url_raw>[^!>][^>]*)\>'
+    # URL can contain `)` but it can't reach into the tags part
+    _named_link, _raw_link = r'\[(?P<title>.*)\]\((?P<url>((?!\s<!-- TAGS: ).)+)\)', r'\<(?P<url_raw>[^!>][^>]*)\>'
     pattern = re.compile(r'(%s|%s)(\s+<!-- TAGS: (?P<tags>.*) -->)?' % (_named_link, _raw_link))
     with open(filepath, mode='r', encoding='utf-8') as infp:
         for line in infp:
