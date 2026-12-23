@@ -730,6 +730,20 @@ def test_import_rss(tmpdir, extension, newtag, exp_res):
     res = list(import_rss(p.strpath, newtag))
     assert res[0] == exp_res
 
+@pytest.mark.parametrize('links, expected', [
+    ('<link rel="self" href="https://example.org/feed/1"/><link rel="alternate" href="https://example.org/story"/>',
+     'https://example.org/story'),
+    ('<link/><link href="https://example.org/story"/>', 'https://example.org/story'),
+    ('<link rel="self" href="https://example.org/feed/1"/>', 'https://example.org/feed/1'),
+])
+def test_import_rss_prefers_alternate_link(tmp_path, links, expected):
+    from buku import import_rss
+
+    feed = tmp_path / 'links.atom'
+    feed.write_text('<feed xmlns="http://www.w3.org/2005/Atom"><entry>' + links + '</entry></feed>', encoding='utf-8')
+    assert [row[0] for row in import_rss(str(feed), None)] == [expected]
+
+
 @pytest.mark.parametrize('entry_xml, exp_res', [
     # entry without <title> is imported with no title
     ('<entry><link href="http://example.com"/></entry>',
