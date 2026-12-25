@@ -1,6 +1,7 @@
 buku (unreleased)
 
 - Bukuserver: mitigate Host header poisoning via BUKUSERVER_SERVER_NAME config
+- fix `FileNotFoundError` traceback when exporting to a file in a non-existent directory (now logs an error)
 
 buku v5.1
 2025-12-07

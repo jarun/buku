@@ -2831,7 +2831,13 @@ class BukuDb:
             print('%s exported' % count)
             return True
 
-        with open(filepath, mode='w', encoding='utf-8') as outfp:
+        try:
+            fp = open(filepath, mode='w', encoding='utf-8')
+        except OSError as e:
+            LOGERR(e)
+            return False
+
+        with fp as outfp:
             res = {}  # type: Dict
             if filepath.endswith('.md'):
                 res = convert_bookmark_set(resultset, 'markdown', old)
