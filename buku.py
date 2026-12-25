@@ -73,6 +73,7 @@ strip_delim = lambda s, delim=DELIM, sub=' ': str(s).replace(delim, sub)
 taglist = lambda ss: sorted(set(s.lower().strip() for s in ss if (s or '').strip()))
 parse_order = lambda order: [s for ss in order for s in re.split(r'\s*,\s*', ss.strip()) if s]
 like_escape = lambda s, c='`': s.replace(c, c+c).replace('_', c+'_').replace('%', c+'%')
+oneline = lambda s: re.sub(r'\s*[\r\n]\s*', ' ', s)  # for line-based formats
 split_by_marker = lambda s: re.split(r'\s+(?=[.:>#*])', s)
 
 def taglist_str(tag_str, convert=None):
@@ -3633,14 +3634,11 @@ def convert_bookmark_set(
                 ' (DELETED)' if _old == row else '')
         return (row.title or '') + _add
 
-    def oneline_title(row):  # line-based formats can't have line breaks in the title
-        return re.sub(r'\s*[\r\n]\s*', ' ', title(row))
-
     count = 0
     out = ''
     if export_type == 'markdown':
         for row in resultset:
-            _title = oneline_title(row)
+            _title = oneline(title(row))
             out += (f'- <{row.url}>' if not _title else f'- [{_title}]({row.url})')
 
             if row.tags:
@@ -3651,7 +3649,7 @@ def convert_bookmark_set(
             count += 1
     elif export_type == 'org':
         for row in resultset:
-            _title = oneline_title(row)
+            _title = oneline(title(row))
             out += (f'* [[{row.url}]]' if not _title else f'* [[{row.url}][{_title}]]')
             out += convert_tags_to_org_mode_tags(row.tags_raw)
             count += 1
@@ -5694,12 +5692,15 @@ def to_temp_file_content(url, title_in, tags_in, desc):
         when tags_in is None.
     """
 
-    strings = [('# Lines beginning with "#" will be stripped.\n'
+    def escape(text):  # keep lines beginning with "#" from being stripped (see parse_temp_file_content())
+        return re.sub(r'(^|[\r\n])(\\*#)', r'\1\\\2', text)
+
+    strings = [('# Lines beginning with "#" will be stripped (type "\\#" to keep them).\n'
                 '# Add URL in next line (single line).'), ]
 
     # URL
     if url is not None:
-        strings += (url,)
+        strings += (escape(url),)
 
     # TITLE
     strings += (('# Add TITLE in next line (single line). '
@@ -5708,11 +5709,11 @@ def to_temp_file_content(url, title_in, tags_in, desc):
         title_in = ''
     elif title_in == '':
         title_in = '-'
-    strings += (title_in,)
+    strings += (escape(oneline(title_in)),)
 
     # TAGS
     strings += ('# Add comma-separated TAGS in next line (single line).',)
-    strings += [(tags_in or '').strip(DELIM)]
+    strings += [escape((tags_in or '').strip(DELIM))]
 
     # DESC
     strings += ('# Add COMMENTS in next line(s). Leave blank to web fetch, "-" for no comments.',)
@@ -5721,7 +5722,7 @@ def to_temp_file_content(url, title_in, tags_in, desc):
     elif desc == '':
         strings += ('-',)
     else:
-        strings += (desc,)
+        strings += (escape(desc),)
     return '\n'.join(strings)
 
 
@@ -5745,7 +5746,7 @@ def parse_temp_file_content(content):
     """
 
     content = content.split('\n')
-    content = [c for c in content if not c or c[0] != '#']
+    content = [re.sub(r'^\\(\\*#)', r'\1', c) for c in content if not c or c[0] != '#']
     if not content or content[0].strip() == '':
         print('Edit aborted')
         return None
