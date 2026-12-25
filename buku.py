@@ -3852,10 +3852,11 @@ def import_rss(filepath: str, newtag: Optional[str]):
         ns = {'atom': 'http://www.w3.org/2005/Atom'}
         root = ET.fromstring(infp.read())
         for entry in root.findall('atom:entry', ns):
-            link = entry.find('atom:link', ns)
-            if link is None or not link.attrib.get('href'):
-                # an entry without a usable link is not a bookmark
+            links = [link for link in entry.findall('atom:link', ns) if link.get('href')]
+            if not links:
                 continue
+            # In Atom an omitted rel means alternate. Keep the first usable link as a fallback.
+            link = next((link for link in links if link.get('rel', 'alternate') == 'alternate'), links[0])
             title = entry.find('atom:title', ns)
             url = link.attrib['href']
             tags = ','.join([tag.attrib['term'] for tag in entry.findall('atom:category', ns) if 'term' in tag.attrib])
