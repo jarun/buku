@@ -695,6 +695,7 @@ def test_is_nongeneric_url(url, exp_res):
     ('', None, ','), ('', 'new tag', ',new tag,'),
     ('foo, bar, baz', None, ',bar,baz,foo,'),
     ('foo, bar, baz', 'new tag', ',bar,baz,foo,new tag,'),
+    ('foo (bar), baz', None, ',baz,foo (bar),'),
 ])
 @pytest.mark.parametrize('title', ['Bookmark title', '', None])
 @pytest.mark.parametrize('url', ['http://example.com', 'javascript:void(0)', ''])
