@@ -18,6 +18,7 @@ class Response(Enum):
     RANGE_NOT_VALID = (HTTPStatus.NOT_FOUND, "Range not valid.")                  # 404
     TAG_NOT_FOUND = (HTTPStatus.NOT_FOUND, "Tag not found.")                      # 404
     DB_NOT_FOUND = (HTTPStatus.NOT_FOUND, "DB not found.")                        # 404
+    METHOD_NOT_ALLOWED = (HTTPStatus.METHOD_NOT_ALLOWED, "Action disabled.")  # 405
 
     @staticmethod
     def invalid(errors):
