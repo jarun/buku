@@ -999,7 +999,7 @@ class BukuDb:
         if tags_in is None or tags_in == DELIM:
             return True
 
-        tags_to_delete = tags_in.strip(DELIM).split(DELIM)
+        tags_to_delete = taglist(tags_in.split(DELIM))  # tags are stored in lowercase
         indices = (None if not index else [index] if isinstance(index, int) else index)
 
         if len(indices or []) != 1:
@@ -2527,7 +2527,7 @@ class BukuDb:
         if DELIM in orig:
             raise ValueError("Original tag cannot contain delimiter ({}).".format(DELIM))
 
-        orig = delim_wrap(orig)
+        orig = taglist_str(orig)  # tags are stored in lowercase
         newtags = taglist_str(DELIM.join(new))
 
         if orig == newtags:
