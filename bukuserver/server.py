@@ -65,6 +65,16 @@ def before_request():
     mode = flask.current_app.config.get('BUKUSERVER_DB_FILE_SWITCH', views.DEFAULT_DB_SWITCH_MODE)
     if mode is not DbSwitchMode.DISABLED and not request.path.startswith('/api/') and request.args.get('db'):
         api.ApiCurrentDbView.switch_db(request.args.get('db'), mode=mode)
+    # Read-only mode already disables admin create/edit/delete. Apply the same
+    # restriction to mutating API calls. fetch_data and network_handle are POST
+    # endpoints that only look up remote metadata, so they stay available.
+    if (
+        flask.current_app.config.get('BUKUSERVER_READONLY')
+        and request.path.startswith('/api/')
+        and request.method not in ('GET', 'HEAD', 'OPTIONS')
+        and request.path not in ('/api/fetch_data', '/api/network_handle')
+    ):
+        return flask.jsonify(status=1, message='Server is read-only.'), 403
 
 # applying popup= to the redirect URL
 def after_request(response):

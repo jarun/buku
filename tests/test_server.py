@@ -308,3 +308,21 @@ def test_get_bool_from_env_var(monkeypatch, env_val, exp_val):
     if env_val is not None:
         monkeypatch.setenv(key, env_val)
     assert get_bool_from_env_var(key, True) == exp_val
+
+
+def test_api_readonly_blocks_mutations(tmp_path, monkeypatch):
+    monkeypatch.setenv('BUKUSERVER_READONLY', 'true')
+    test_db = tmp_path / 'readonly.db'
+    app = server.create_app(test_db.as_posix())
+    client = app.test_client()
+
+    created = client.post('/api/bookmarks', json={'url': 'https://example.com', 'title': 'ex'})
+    assert created.status_code == 403
+    listed = client.get('/api/bookmarks')
+    assert listed.status_code == 200
+    assert listed.get_json()['bookmarks'] == []
+
+    assert client.delete('/api/bookmarks').status_code == 403
+    assert client.put('/api/tags/old', json={'tag': 'new'}).status_code == 403
+    assert client.post('/api/bookmarks/reorder', json={'order': []}).status_code == 403
+    flask.g.bukudb.close()
