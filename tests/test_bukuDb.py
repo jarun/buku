@@ -876,6 +876,19 @@ def test_importdb_appends_tags_to_bookmark_with_id_zero(bukuDb, monkeypatch):
     assert recs[0].tags_raw == parse_tags(['keep,fromimport'])
 
 
+@pytest.mark.parametrize('name', ['backup#2.db', 'backup%41.db'])
+def test_mergedb_special_characters_in_path(bukuDb, tmp_path, name):
+    bdb = bukuDb(chatty=False)
+    src = BukuDb(dbfile=str(tmp_path / name))
+    src.add_rec('http://one.example', 'one', fetch=False)
+    src.close()
+
+    bdb.mergedb(str(tmp_path / name))
+
+    assert [x.url for x in bdb.get_rec_all()] == ['http://one.example']
+    assert os.listdir(tmp_path) == [name]
+
+
 def test_add_rec_rejects_duplicate_with_id_zero(bukuDb):
     bdb = bukuDb(chatty=False)
     url = 'http://one.example'
