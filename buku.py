@@ -52,7 +52,7 @@ from typing import Dict, List, Optional, Tuple, NamedTuple, TypedDict, TypeAlias
 from collections.abc import Sequence, Set, Callable
 from warnings import warn
 import xml.etree.ElementTree as ET
-from urllib.parse import urlparse  # urllib3.util.parse_url() encodes netloc
+from urllib.parse import quote, urlparse  # urllib3.util.parse_url() encodes netloc
 
 import urllib3
 from bs4 import BeautifulSoup
@@ -2941,7 +2941,7 @@ class BukuDb:
         """
 
         # Connect to input DB
-        conn = sqlite3.connect('file:%s?mode=ro' % path, uri=True)
+        conn = sqlite3.connect('file:%s?mode=ro' % quote(path), uri=True)
 
         cur = conn.cursor()
         res = cur.execute('SELECT DISTINCT fk, parent, title FROM moz_bookmarks WHERE type=1')
@@ -3285,7 +3285,7 @@ n: don't add parent folder as tag
 
         try:
             # Connect to input DB
-            indb_conn = sqlite3.connect('file:%s?mode=ro' % path, uri=True)
+            indb_conn = sqlite3.connect('file:%s?mode=ro' % quote(path), uri=True)
 
             indb_cur = indb_conn.cursor()
             indb_cur.execute('SELECT * FROM bookmarks')
