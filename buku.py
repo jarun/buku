@@ -1816,6 +1816,8 @@ class BukuDb:
         if search_operator is None:
             LOGERR("Cannot use both '+' and ',' in same search")
             return []
+        if not qargs:
+            return []
 
         LOGDBG('tags: %s', qargs)
         LOGDBG('search_operator: %s', search_operator)
@@ -1888,6 +1890,8 @@ class BukuDb:
             tags, operator, excluded_tags = prep_tag_search(tag_query)
             if operator is None:
                 LOGERR("Cannot use both '+' and ',' in same search")
+                return []
+            if not tags:
                 return []
 
             where_clauses.append(' {} '.format(operator).join(
@@ -4717,13 +4721,13 @@ def prep_tag_search(tags: str) -> Tuple[List[str], Optional[str], Optional[str]]
     if ' - ' in tags:
         tags, excluded_tags = tags.split(' - ', 1)
 
-        excluded_taglist = [delim_wrap(re.escape(t.strip())) for t in excluded_tags.split(',')]
+        excluded_taglist = [delim_wrap(re.escape(t.strip())) for t in excluded_tags.split(',') if t.strip()]
         # join with pipe to construct regex string
         excluded_tags = '|'.join(excluded_taglist)
 
     if exclude_only:
         search_operator = 'OR'
-        tags_ = ['']
+        tags_ = [''] if excluded_tags else []
     else:
         # do not allow combination of search logics in tag inclusion list
         if ' + ' in tags and ',' in tags:
@@ -4735,7 +4739,7 @@ def prep_tag_search(tags: str) -> Tuple[List[str], Optional[str], Optional[str]]
             search_operator = 'AND'
             tag_delim = ' + '
 
-        tags_ = [delim_wrap(t.strip()) for t in tags.split(tag_delim)]
+        tags_ = [delim_wrap(t.strip()) for t in tags.split(tag_delim) if t.strip()]
 
     return tags_, search_operator, excluded_tags
 

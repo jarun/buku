@@ -1414,6 +1414,24 @@ def test_search_by_tag_treats_like_wildcards_literally(bukuDb, tags, expected):
     assert {r.id for r in bdb.search_by_tag(tags)} == expected
 
 
+@pytest.mark.parametrize('stag, expected', [
+    ('alpha,', [1, 2]),
+    (', alpha', [1, 2]),
+    ('alpha,,red', [1, 2, 3]),
+    ('alpha - red,', [1]),
+    ('- red,', [1, 4]),
+    (', ,', []),
+    ('- ,', []),
+])
+def test_search_by_tag_ignores_empty_tags(bukuDb, stag, expected):
+    bdb = bukuDb()
+    for idx, tags in enumerate(['alpha', 'alpha,red', 'red', 'other'], start=1):
+        _add_rec(bdb, f'https://{idx}.example', 'Common', parse_tags([tags]), '')
+
+    assert sorted(x.id for x in bdb.search_by_tag(stag)) == expected
+    assert [x.id for x in bdb.search_keywords_and_filter_by_tags(['Common'], stag=[stag])] == expected
+
+
 def test_compactdb(bukuDb):
     bdb = bukuDb()
 

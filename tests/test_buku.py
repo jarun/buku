@@ -215,6 +215,11 @@ def test_print_rec_with_filter(capfd, field_filter, exp_res):
         ["tag1, tag2+3", ([",tag1,", ",tag2+3,"], "OR", None)],
         ["tag1 + tag2-3 + tag4", ([",tag1,", ",tag2-3,", ",tag4,"], "AND", None)],
         ["tag1, tag2-3 - tag4, tag5", ([",tag1,", ",tag2-3,"], "OR", ",tag4,|,tag5,")],
+        ["tag1,", ([",tag1,"], "OR", None)],
+        [",tag1,, tag2 - tag4,", ([",tag1,", ",tag2,"], "OR", ",tag4,")],
+        [", ,", ([], "OR", None)],
+        ["- tag4,", ([""], "OR", ",tag4,")],
+        ["- ,", ([], "OR", None)],
     ],
 )
 def test_prep_tag_search(taglist, exp_res):
