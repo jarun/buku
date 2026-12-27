@@ -4099,7 +4099,7 @@ def import_xbel(html_soup: BeautifulSoup, add_parent_folder_as_tag: bool, newtag
         except KeyError:
             continue
 
-        title_tag = tag.title.string
+        title_tag = tag.title.string if tag.title else None  # <title> is optional
 
         desc = None
         comment_tag = tag.find('desc')
