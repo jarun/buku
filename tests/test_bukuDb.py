@@ -2189,6 +2189,22 @@ def test_search_keywords_and_filter_by_tags(bukuDb):
     assert bdb.search_keywords_and_filter_by_tags(['Common'], stag=['']) == []
 
 
+@pytest.mark.parametrize('stag, expected', [
+    (['alpha', '+', 'red'], [2]),
+    (['alpha', '-', 'red'], [1]),
+    (['-', 'red'], [1, 4]),
+    (['alpha,', 'machine', 'learning'], [1, 2, 4]),
+])
+def test_search_keywords_and_filter_by_tags_split_args(bukuDb, stag, expected):
+    """The shell splits an unquoted --stag value into multiple arguments."""
+    bdb = bukuDb()
+    for idx, tags in enumerate(['alpha', 'alpha,red', 'red', 'machine learning'], start=1):
+        _add_rec(bdb, f'https://{idx}.example', 'Common', parse_tags([tags]), '')
+
+    assert [x.id for x in bdb.search_keywords_and_filter_by_tags(['Common'], stag=stag)] == expected
+    assert sorted(x.id for x in bdb.search_by_tag(' '.join(stag))) == expected
+
+
 @pytest.mark.parametrize('search_results, exclude_results, exp_res', [
     ([], [], []),
     (["item1", "item2"], ["item2"], ["item1"]),
