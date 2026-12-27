@@ -4108,35 +4108,18 @@ def import_xbel(html_soup: BeautifulSoup, add_parent_folder_as_tag: bool, newtag
             desc = comment_tag.find(text=True, recursive=False)
 
         if add_parent_folder_as_tag:
-            # add parent folder as tag
-            if use_nested_folder_structure:
-                # New method that would generalize for else case to
-                # structure of folders
-                # folder
-                #   title (folder name)
-                #   folder
-                #       title
-                #           bookmark (could be h3, and continue recursively)
-                parents = tag.find_parents('folder')
-                for parent in parents:
-                    header = parent.find_previous_sibling('title')
-                    if header:
-                        if tag.has_attr('tags'):
-                            tag['tags'] += (DELIM + header.text)
-                        else:
-                            tag['tags'] = header.text
-            else:
-                # could be its folder or not
-                possible_folder = tag.find_previous('title')
-                # get list of tags within that folder
-                tag_list = tag.parent.parent.find_parent('folder')
-
-                if ((possible_folder) and possible_folder.parent in list(tag_list.parents)):
-                    # then it's the folder of this bookmark
+            # structure of folders
+            # folder
+            #   title (folder name)
+            #   bookmark (could be folder, and continue recursively)
+            parents = tag.find_parents('folder')
+            for parent in (parents if use_nested_folder_structure else parents[:1]):
+                header = parent.find('title', recursive=False)
+                if header:
                     if tag.has_attr('tags'):
-                        tag['tags'] += (DELIM + possible_folder.text)
+                        tag['tags'] += (DELIM + strip_delim(header.text))
                     else:
-                        tag['tags'] = possible_folder.text
+                        tag['tags'] = strip_delim(header.text)
 
         # add unique tag if opted
         if newtag:

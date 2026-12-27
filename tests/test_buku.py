@@ -1289,6 +1289,34 @@ def test_import_xbel_keeps_description():
     assert res[0][3] == "note about a"
 
 
+@pytest.mark.parametrize('nested, expected', [
+    (False, [None, ',news world,x,', ',tech,', None]),
+    (True, [None, ',news world,x,', ',news world,tech,', None]),
+])
+def test_import_xbel_parent_folder_tags(nested, expected):
+    from bs4 import BeautifulSoup
+
+    from buku import import_xbel
+
+    xbel = """<xbel version="1.0">
+      <title>My bookmarks</title>
+      <bookmark href="https://example.com/top"><title>Top</title></bookmark>
+      <folder>
+        <title>News,World</title>
+        <bookmark href="https://example.com/a" tags="x"><title>A</title></bookmark>
+        <folder>
+          <title>Tech</title>
+          <bookmark href="https://example.com/b"><title>B</title></bookmark>
+        </folder>
+      </folder>
+      <folder>
+        <bookmark href="https://example.com/c"><title>C</title></bookmark>
+      </folder>
+    </xbel>"""
+    res = list(import_xbel(BeautifulSoup(xbel, 'html.parser'), True, None, nested))
+    assert [x[2] for x in res] == expected
+
+
 def test_convert_bookmark_set_html_escapes():
     from buku import convert_bookmark_set
 
