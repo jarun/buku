@@ -2219,6 +2219,16 @@ def test_exportdb_single_rec(bukuDb, tmpdir):
         assert f2.read()
 
 
+@pytest.mark.parametrize('suffix', ['.html', '.md', '.org', '.xbel', '.rss'])
+def test_exportdb_missing_dir(bukuDb, tmpdir, caplog, suffix):
+    db = bukuDb()
+    _add_rec(db, "http://example.com")
+    exp_file = tmpdir.join("missing", "export" + suffix)
+    assert not db.exportdb(exp_file.strpath)
+    assert [(r[1], r[2].startswith('[Errno 2] No such file or directory')) for r in caplog.record_tuples] == [(40, True)]
+    assert not exp_file.exists()
+
+
 def test_exportdb_to_db(bukuDb):
     f1 = NamedTemporaryFile(delete=False)
     f1.close()

@@ -2831,30 +2831,33 @@ class BukuDb:
             print('%s exported' % count)
             return True
 
-        with open(filepath, mode='w', encoding='utf-8') as outfp:
-            res = {}  # type: Dict
-            if filepath.endswith('.md'):
-                res = convert_bookmark_set(resultset, 'markdown', old)
-                count += res['count']
-                outfp.write(res['data'])
-            elif filepath.endswith('.org'):
-                res = convert_bookmark_set(resultset, 'org', old)
-                count += res['count']
-                outfp.write(res['data'])
-            elif filepath.endswith('.xbel'):
-                res = convert_bookmark_set(resultset, 'xbel', old)
-                count += res['count']
-                outfp.write(res['data'])
-            elif filepath.endswith('.rss') or filepath.endswith('.atom'):
-                res = convert_bookmark_set(resultset, 'rss', old)
-                count += res['count']
-                outfp.write(res['data'])
-            else:
-                res = convert_bookmark_set(resultset, 'html', old)
-                count += res['count']
-                outfp.write(res['data'])
-            print('%s exported' % count)
-            return True
+        try:
+            with open(filepath, mode='w', encoding='utf-8') as outfp:
+                res = {}  # type: Dict
+                if filepath.endswith('.md'):
+                    res = convert_bookmark_set(resultset, 'markdown', old)
+                    count += res['count']
+                    outfp.write(res['data'])
+                elif filepath.endswith('.org'):
+                    res = convert_bookmark_set(resultset, 'org', old)
+                    count += res['count']
+                    outfp.write(res['data'])
+                elif filepath.endswith('.xbel'):
+                    res = convert_bookmark_set(resultset, 'xbel', old)
+                    count += res['count']
+                    outfp.write(res['data'])
+                elif filepath.endswith('.rss') or filepath.endswith('.atom'):
+                    res = convert_bookmark_set(resultset, 'rss', old)
+                    count += res['count']
+                    outfp.write(res['data'])
+                else:
+                    res = convert_bookmark_set(resultset, 'html', old)
+                    count += res['count']
+                    outfp.write(res['data'])
+                print('%s exported' % count)
+                return True
+        except OSError as e:
+            LOGERR(e)
         return False
 
     def traverse_bm_folder(self, sublist, unique_tag, folder_name, add_parent_folder_as_tag):
