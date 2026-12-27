@@ -2384,5 +2384,19 @@ def test_importdb_prompt_eof(tmpdir, bukuDb):
     assert rec.tags_raw == ','  # no auto-generated tag added
 
 
+@mock.patch('buku.copy_to_clipboard')
+def test_prompt_copy_url_on_next_page(copy_to_clipboard, bukuDb):
+    """The `c` command takes the index shown in the search results, on any page."""
+    bdb = bukuDb()
+    for idx in range(1, 26):
+        _add_rec(bdb, f'http://{idx}.example', 'title', '', '')
+
+    with mock.patch('builtins.input', side_effect=['c 2', 'n', 'c 2', 'c 11', 'c 21', 'n', 'c 25', 'q']):
+        prompt(bdb, bdb.get_rec_all())
+
+    assert [call.kwargs['content'] for call in copy_to_clipboard.call_args_list] == \
+        [b'http://2.example', b'http://2.example', b'http://11.example', b'http://25.example']
+
+
 if __name__ == "__main__":
     unittest.main()
