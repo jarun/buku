@@ -52,7 +52,7 @@ from typing import Dict, List, Optional, Tuple, NamedTuple, TypedDict, TypeAlias
 from collections.abc import Sequence, Set, Callable
 from warnings import warn
 import xml.etree.ElementTree as ET
-from urllib.parse import urlparse  # urllib3.util.parse_url() encodes netloc
+from urllib.parse import urljoin, urlparse  # urllib3.util.parse_url() encodes netloc
 
 import urllib3
 from bs4 import BeautifulSoup
@@ -4586,7 +4586,8 @@ def fetch_data(
                     for retry in resp.retries.history:
                         if retry.status not in PERMANENT_REDIRECTS:
                             break
-                        page_status, page_url = retry.status, retry.redirect_location
+                        # the Location header may be relative to the requested URL
+                        page_status, page_url = retry.status, urljoin(retry.url, retry.redirect_location)
                     page_title, page_desc, page_keys = get_data_from_page(resp)
             elif resp.status == 403 and url.endswith('/'):
                 # HTTP response Forbidden
