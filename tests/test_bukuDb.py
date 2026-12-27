@@ -1346,6 +1346,27 @@ def test_print_rec(bukuDb, kwargs, rec, exp_res, tmp_path, caplog):
     assert (bdb.print_rec(**kwargs), caplog.record_tuples) == exp_res
 
 
+@pytest.mark.parametrize('ids, expected', [
+    ([], [1, 2, 3, 4, 5, 6]),
+    (['1-3', '5'], [1, 2, 3, 5]),
+    (['1-2', '4-5'], [1, 2, 4, 5]),
+    (['5', '1-2'], [1, 2, 5]),
+    (['4-2'], [2, 3, 4]),
+    (['1,3-4'], [1, 3, 4]),
+    (['-2'], [5, 6]),
+    (['-2', '1'], [1, 5, 6]),
+    (['7'], []),
+    (['7-9'], []),
+])
+def test_list_using_id(bukuDb, ids, expected):
+    bdb = bukuDb()
+    for idx in range(1, 7):
+        _add_rec(bdb, f'http://{idx}.example', 'title', '', '')
+
+    assert [x.id for x in bdb.list_using_id(ids)] == expected
+    assert [x.id for x in bdb.list_using_id(ids, order=['-id'])] == expected[::-1]
+
+
 def test_list_tags(capsys, bukuDb):
     bdb = bukuDb()
 
