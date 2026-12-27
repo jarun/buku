@@ -1363,6 +1363,18 @@ def test_list_tags(capsys, bukuDb):
     assert err == ""
 
 
+def test_prompt_edit_tags_after_switching_db(tmpdir, bukuDb):
+    path = tmpdir.join('other.db').strpath
+    other = bukuDb(dbfile=path)
+    _add_rec(other, 'http://one.example', 'title1', ',foo,', '')
+    _add_rec(other, 'http://two.example', 'title2', '', '')
+
+    with mock.patch('builtins.input', side_effect=[f'DB {path}', 'g 1 >> 2', 'q']):
+        prompt(bukuDb(), None)
+
+    assert [x.tags for x in other.get_rec_all()] == ['foo', 'foo']
+
+
 @pytest.mark.parametrize('keyword, expected', [('50%', [1]), ('a_b', [2]), ('%', [1]), ('_', [2]), ('`', [3])])
 def test_searchdb_deep_treats_like_wildcards_literally(bukuDb, keyword, expected):
     bdb = bukuDb()
