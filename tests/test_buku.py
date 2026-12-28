@@ -442,7 +442,7 @@ def test_to_temp_file_content(url, title_in, tags_in, desc):
     else:
         title_text = title_in
     res = buku.to_temp_file_content(url, title_in, tags_in, desc)
-    lines = """# Lines beginning with "#" will be stripped (type "\\#" to keep them).
+    lines = """# Lines beginning with "#" will be stripped (prepend "\\" to keep them).
 # Add URL in next line (single line).{}
 # Add TITLE in next line (single line). Leave blank to web fetch, "-" for no title.{}
 # Add comma-separated TAGS in next line (single line).{}

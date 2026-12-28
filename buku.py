@@ -5684,7 +5684,7 @@ def to_temp_file_content(url, title_in, tags_in, desc):
     Returns
     -------
     str
-        Lines as newline separated string.
+        Lines as newline separated string. Line breaks in the title are replaced with spaces.
 
     Raises
     ------
@@ -5695,12 +5695,12 @@ def to_temp_file_content(url, title_in, tags_in, desc):
     def escape(text):  # keep lines beginning with "#" from being stripped (see parse_temp_file_content())
         return re.sub(r'(^|[\r\n])(\\*#)', r'\1\\\2', text)
 
-    strings = [('# Lines beginning with "#" will be stripped (type "\\#" to keep them).\n'
+    strings = [('# Lines beginning with "#" will be stripped (prepend "\\" to keep them).\n'
                 '# Add URL in next line (single line).'), ]
 
     # URL
     if url is not None:
-        strings += (escape(url),)
+        strings += (url,)
 
     # TITLE
     strings += (('# Add TITLE in next line (single line). '
