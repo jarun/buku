@@ -489,6 +489,7 @@ class BukuDb:
         self.colorize = colorize
         self.conn, self.cur = BukuDb.initdb(dbfile, self.chatty)
         self._is_closed = False
+        self._write_failed = False
         self.lock = threading.RLock()  # repeatable lock, only blocks *concurrent* access
         self._to_export = None  # type: Optional[Dict[str, str | BookmarkVar]]
         self._to_delete = None  # type: Optional[int | Sequence[int] | Set[int] | range]
@@ -807,6 +808,13 @@ class BukuDb:
             self.cur.execute('DROP TABLE _buku_reorder_map')
             self.conn.commit()
 
+    def _log_write_error(self, error: Exception, message: str = '%s') -> None:
+        # Imports can skip duplicates and keep going after a failed insert.
+        # Remember SQLite failures even if a later operation succeeds.
+        if isinstance(error, sqlite3.OperationalError):
+            self._write_failed = True
+        LOGERR(message, error)
+
     def add_rec(
             self,
             url: str,
@@ -921,7 +929,7 @@ class BukuDb:
                     self.print_rec(self.cur.lastrowid)
                 return self.cur.lastrowid
         except Exception as e:
-            LOGERR('add_rec(): %s', e)
+            self._log_write_error(e, 'add_rec(): %s')
             return None
 
     def append_tag_at_index(self, index, tags_in, delay_commit=False):
@@ -1264,7 +1272,7 @@ class BukuDb:
                 LOGERR('URL already exists')
                 return False
             except sqlite3.OperationalError as e:
-                LOGERR(e)
+                self._log_write_error(e)
                 return False
             finally:
                 self.commit_delete(retain_order=retain_order)
@@ -2153,6 +2161,9 @@ class BukuDb:
             except IndexError:
                 LOGERR('No matching index')
                 return False
+            except sqlite3.OperationalError as e:
+                self._log_write_error(e)
+                return False
         elif index == 0:  # Remove the table
             return self.cleardb()
         else:  # Remove a single entry
@@ -2186,7 +2197,7 @@ class BukuDb:
                 LOGERR('No matching index %d', index)
                 return False
             except sqlite3.OperationalError as e:
-                LOGERR(e)
+                self._log_write_error(e)
                 return False
 
         return True
@@ -2252,7 +2263,7 @@ class BukuDb:
                     self.conn.commit()
             return True
         except Exception as e:
-            LOGERR('delete_rec_all(): %s', e)
+            self._log_write_error(e, 'delete_rec_all(): %s')
             return False
 
     def cleardb(self, confirm=True):
@@ -3412,7 +3423,8 @@ n: don't add parent folder as tag
         Parameters
         ----------
         exitval : int
-            Program exit value.
+            Program exit value. A handled SQLite write failure changes a
+            successful exit to status 1.
         """
 
         if self.conn is not None:
@@ -3422,7 +3434,7 @@ n: don't add parent folder as tag
             except Exception:
                 # ignore errors here, we're closing down
                 pass
-        sys.exit(exitval)
+        sys.exit(exitval or int(self._write_failed))
 
 
 class ExtendedArgumentParser(argparse.ArgumentParser):
