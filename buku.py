@@ -59,7 +59,7 @@ from bs4 import BeautifulSoup
 from bs4.dammit import EncodingDetector
 from urllib3.util import Retry, make_headers
 
-__version__ = '5.1'
+__version__ = '5.1.1'
 __author__ = 'Arun Prakash Jana <engineerarun@gmail.com>'
 __license__ = 'GPLv3'
 
