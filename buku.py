@@ -5034,7 +5034,7 @@ def prompt(obj, results, noninteractive=False, deep=False, listtags=False, sugge
 
         # Append or overwrite tags
         if nav.startswith('g '):
-            unique_tags, dic = obj.get_tag_all()
+            unique_tags, dic = bdb.get_tag_all()
             _count = bdb.set_tag(nav[2:], unique_tags)
             if _count == -1:
                 print('Invalid input')
