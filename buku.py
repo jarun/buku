@@ -2480,14 +2480,14 @@ class BukuDb:
             return ''
         tags = tagstr.split(',')
 
-        qry = 'SELECT DISTINCT tags FROM bookmarks WHERE tags LIKE ?'
+        qry = "SELECT DISTINCT tags FROM bookmarks WHERE tags LIKE ? ESCAPE '`'"
         tagset = set()
         for tag in tags:
             if tag == '':
                 continue
 
             with self.lock:
-                self.cur.execute(qry, ('%' + delim_wrap(tag) + '%',))
+                self.cur.execute(qry, ('%' + like_escape(delim_wrap(tag)) + '%',))
                 results = self.cur.fetchall()
             for row in results:
                 # update tagset with unique tags in row

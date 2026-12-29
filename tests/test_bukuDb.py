@@ -1427,6 +1427,20 @@ def test_searchdb_regex_single_tag_unchanged(bukuDb, keyword, kwargs, expected):
     assert {r.id for r in bdb.searchdb([keyword], **kwargs)} == expected
 
 
+@pytest.mark.parametrize('tagstr, suggested', [
+    (',a_b,', ['one']),
+    (',50%,', ['three']),
+    (',a`b,', ['four']),
+])
+def test_suggest_similar_tag_treats_like_wildcards_literally(bukuDb, capsys, tagstr, suggested):
+    bdb = bukuDb()
+    for i, tags in enumerate([',a_b,one,', ',axb,two,', ',50%,three,', ',a`b,four,', ',500,five,']):
+        _add_rec(bdb, f'http://example.com/{i}', '', tags)
+    with mock.patch('builtins.input', return_value=''):
+        assert bdb.suggest_similar_tag(tagstr) == tagstr
+    assert capsys.readouterr().out.split('\n')[2:-2] == [f'{i}. {tag}' for i, tag in enumerate(suggested, start=1)]
+
+
 @pytest.mark.parametrize('tags, expected', [('a_b', {1}), ('50%', {3}), ('a_b,axb', {1, 2}), ('b + c', {4})])
 def test_search_by_tag_treats_like_wildcards_literally(bukuDb, tags, expected):
     bdb = bukuDb()
