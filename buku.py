@@ -1890,7 +1890,7 @@ class BukuDb:
 
         where_clauses, where_args = [], []
         if stag:
-            tag_query = ''.join(stag)
+            tag_query = (stag if isinstance(stag, str) else ' '.join(stag))
             if tag_query in ('', DELIM):
                 return []
             tags, operator, excluded_tags = prep_tag_search(tag_query)
