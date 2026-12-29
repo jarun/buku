@@ -1722,6 +1722,21 @@ def test_update_rec(bukuDb, tmp_path, kwargs, exp_res):
     assert res == exp_res
 
 
+@pytest.mark.parametrize('url, tags_in, desc, expected', [
+    (None, ',', None, ('http://old.url', 'Title', ',', 'Comment')),
+    (None, None, '', ('http://old.url', 'Title', ',foo,', '')),
+    ('http://new.url', None, None, ('http://new.url', 'Fetched title', ',foo,', 'Fetched comment')),
+    ('http://new.url', ',', '', ('http://new.url', 'Fetched title', ',', '')),
+])
+def test_update_rec_clear_fields(bukuDb, url, tags_in, desc, expected):
+    bdb = bukuDb()
+    _add_rec(bdb, 'http://old.url', 'Title', ',foo,', 'Comment')
+    with mock_fetch(title='Fetched title', desc='Fetched comment'):
+        assert bdb.update_rec(1, url, tags_in=tags_in, desc=desc)
+    rec = bdb.get_rec_by_id(1)
+    assert (rec.url, rec.title, rec.tags_raw, rec.desc) == expected
+
+
 @pytest.mark.parametrize("invalid_tag", ["+,", "-,"])
 def test_update_rec_invalid_tag(bukuDb, caplog, invalid_tag):
     """test method."""

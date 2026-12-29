@@ -1183,7 +1183,7 @@ class BukuDb:
             else:
                 LOGDBG('Title: [%s]', result.title)
 
-            if result.desc and not desc:
+            if result.desc and desc is None:
                 query += ' desc = ?,'
                 arguments += (result.desc,)
 
@@ -6688,7 +6688,6 @@ POSITIONAL ARGUMENTS:
 
         # Parse tags into a comma-separated string
         tags = parse_tags(tags_in, edit_input=True)
-        tags = (None if tags == DELIM else tags)
 
         # No arguments to --update, update all
         if not args.update:

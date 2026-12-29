@@ -399,6 +399,20 @@ def test_custom_db(_BukuCrypt, BukuDb, stdin, db, action):
     assert wrap.mock_calls == calls
 
 
+@pytest.mark.parametrize('argv, title, tags, desc', [
+    ([], None, None, None),
+    (['--title'], '', None, None),
+    (['--tag'], None, ',', None),
+    (['--comment'], None, None, ''),
+    (['--tag', 'foo,', 'bar'], None, ',bar,foo,', None),
+])
+def test_update_clear_fields(bdb, stdin, argv, title, tags, desc):
+    with pytest.raises(SystemExit):
+        buku.main(['--nostdin', '--update', '1'] + argv)
+    bdb.update_rec.assert_called_once()
+    assert bdb.update_rec.call_args.args[:5] == ({1}, None, title, tags, desc)
+
+
 def test_vacuum(BukuDb, bdb):
     with pytest.raises(SystemExit):
         buku.main(['--nostdin', '--vacuum'])
