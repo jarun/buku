@@ -1363,6 +1363,22 @@ def test_org_export_import_keeps_unicode_tags(tmpdir):
     assert res[0][:3] == ('http://example.com', 'Example', ',#tag,%pct,café,item５,m_,work,кот,')
 
 
+@pytest.mark.parametrize('line, expected', [
+    ('* [[http://example.com/?id=[1]]] :tag:', ('http://example.com/?id=[1]', '', ',tag,')),
+    ('* [[http://[::1]]]', ('http://[::1]', '', ',')),
+    ('* [[http://example.com/?id=[1]][Title]] :tag:', ('http://example.com/?id=[1]', 'Title', ',tag,')),
+    ('* [[http://example.com/?id=[1]&a][A [b]]] :tag:', ('http://example.com/?id=[1]&a', 'A [b]', ',tag,')),
+    ('* [[http://example.com/?id=[1][Title]] :tag:', ('http://example.com/?id=[1', 'Title', ',tag,')),
+    ('[see [[http://example.com]]]', ('http://example.com', '', ',')),
+])
+def test_import_org_brackets(tmpdir, line, expected):
+    from buku import import_org
+
+    p = tmpdir.join('brackets.org')
+    p.write(line)
+    assert [x[:3] for x in import_org(p.strpath, None)] == [expected]
+
+
 @pytest.mark.parametrize('charset', ['ISO-8859-1', 'UTF-8'])
 @pytest.mark.parametrize('mode', ['charset', 'content', 'header'])
 def test_get_data_from_page(charset, mode):

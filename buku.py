@@ -3933,7 +3933,8 @@ def import_org(filepath: str, newtag: Optional[str]):
         return tag_list_cleaned
 
     # Supported OrgMode format: `[[url][title]] :tags:` (or `[[url]] :tags:`)
-    _url, _maybe_title = r'(?P<url>((?!\]\[).)+?)', r'(\]\[(?P<title>.+))?'
+    # (the URL may end with a bracketed part, as in `[[http://example.com/?id=[1]]]`)
+    _url, _maybe_title = r'(?P<url>((?!\]\[).)+?(\[[^][]*\])?)', r'(\]\[(?P<title>.+))?'
     pattern = re.compile(r'\[\[%s%s\]\](?P<tags>\s+:.*:)?' % (_url, _maybe_title))
     with open(filepath, mode='r', encoding='utf-8') as infp:
         for line in infp:
