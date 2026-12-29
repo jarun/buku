@@ -980,6 +980,21 @@ def test_add_rec_tags(bukuDb, caplog, status, tags_fetched, tags_in, tags_except
     assert rec.tags_raw == expected
 
 
+@pytest.mark.parametrize('status, fetch_tag', [(404, 'http:404'), (301, 'http:301')])
+@pytest.mark.parametrize('tags_in, tags', [
+    (None, {'foo', 'bar'}),
+    ('+,baz,', {'foo', 'bar', 'baz'}),
+    ('-,foo,', {'bar'}),
+    (',baz,', {'baz'}),
+])
+def test_update_rec_url_fetch_status_tags(bukuDb, status, fetch_tag, tags_in, tags):
+    bdb = bukuDb()
+    _add_rec(bdb, 'http://old.url', 'Title', ',bar,foo,')
+    with mock_fetch(title='Fetched title', fetch_status=status):
+        assert bdb.update_rec(1, 'http://new.url', tags_in=tags_in, tag_redirect=True, tag_error=True)
+    assert _tagset(bdb.get_rec_by_id(1).tags) == tags | {fetch_tag}
+
+
 @pytest.mark.parametrize('index', [1, {2, 3}, None])
 @pytest.mark.parametrize('export_on', [None, PERMANENT_REDIRECTS, range(400, 600), PERMANENT_REDIRECTS | {404}])
 @pytest.mark.parametrize('url_in, title_in, tags_in, url_redirect, tag_redirect, tag_error, del_error', [

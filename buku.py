@@ -1236,7 +1236,7 @@ class BukuDb:
                 self.chatty = False
                 ret = self.delete_tag_at_index(indices, tags_in[1:])
                 if _tags:
-                    self.append_tag_at_index(indices, _tags)
+                    self.append_tag_at_index(indices, delim_wrap(_tags))
                 self.chatty = chatty
                 tag_modified = True
             elif not network_test:  # rely on custom_tags to avoid overwriting fetch-status tags
