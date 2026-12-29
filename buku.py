@@ -5083,7 +5083,7 @@ def prompt(obj, results, noninteractive=False, deep=False, listtags=False, sugge
             if index < 0 or index >= next_index:
                 print('No matching index')
                 continue
-            copy_to_clipboard(content=results[index + cur_index][1].encode('utf-8'))
+            copy_to_clipboard(content=results[index][1].encode('utf-8'))
             continue
 
         # open all results and re-prompt with 'a'
