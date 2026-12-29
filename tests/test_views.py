@@ -395,7 +395,7 @@ def test_env_reverse_proxy_path(proxy_path, client):
     links = [(proxy_path or '') + s for s in ['/', '/bookmark/', '/tag/', '/statistic/']]
 
     dom = assert_response(client.get(links[0]), links[0])
-    assert dom.xpath(f'//nav{xpath_cls("navbar")}//a/@href ') == ['/'] + links
+    assert dom.xpath(f'//nav{xpath_cls("navbar")}//a/@href ') == [links[0]] + links
     body_links = dom.xpath('//main//a/@href')
     assert body_links[-1].startswith('javascript:')
     assert body_links[:-1] == links[1:]

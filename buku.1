@@ -41,6 +41,8 @@ If the URL contains characters like ';', '&' or brackets they may be interpreted
 .PP
 .IP 3. 4
 URLs are unique in DB. The same URL cannot be added twice.
+If SQLite cannot write a bookmark (for example, the database is read-only or the disk is full), \fBbuku\fR exits with status 1.
+A later successful operation in the same command does not clear the error. Skipping duplicate URLs during import is still allowed.
 .PP
 .IP 4. 4
 Bookmarks with immutable titles are listed with '(L)' after the title.

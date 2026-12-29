@@ -52,14 +52,14 @@ from typing import Dict, List, Optional, Tuple, NamedTuple, TypedDict, TypeAlias
 from collections.abc import Sequence, Set, Callable
 from warnings import warn
 import xml.etree.ElementTree as ET
-from urllib.parse import urlparse  # urllib3.util.parse_url() encodes netloc
+from urllib.parse import quote, urlparse  # urllib3.util.parse_url() encodes netloc
 
 import urllib3
 from bs4 import BeautifulSoup
 from bs4.dammit import EncodingDetector
 from urllib3.util import Retry, make_headers
 
-__version__ = '5.1'
+__version__ = '5.1.1'
 __author__ = 'Arun Prakash Jana <engineerarun@gmail.com>'
 __license__ = 'GPLv3'
 
@@ -490,6 +490,7 @@ class BukuDb:
         self.colorize = colorize
         self.conn, self.cur = BukuDb.initdb(dbfile, self.chatty)
         self._is_closed = False
+        self._write_failed = False
         self.lock = threading.RLock()  # repeatable lock, only blocks *concurrent* access
         self._to_export = None  # type: Optional[Dict[str, str | BookmarkVar]]
         self._to_delete = None  # type: Optional[int | Sequence[int] | Set[int] | range]
@@ -808,6 +809,13 @@ class BukuDb:
             self.cur.execute('DROP TABLE _buku_reorder_map')
             self.conn.commit()
 
+    def _log_write_error(self, error: Exception, message: str = '%s') -> None:
+        # Imports can skip duplicates and keep going after a failed insert.
+        # Remember SQLite failures even if a later operation succeeds.
+        if isinstance(error, sqlite3.OperationalError):
+            self._write_failed = True
+        LOGERR(message, error)
+
     def add_rec(
             self,
             url: str,
@@ -922,7 +930,7 @@ class BukuDb:
                     self.print_rec(self.cur.lastrowid)
                 return self.cur.lastrowid
         except Exception as e:
-            LOGERR('add_rec(): %s', e)
+            self._log_write_error(e, 'add_rec(): %s')
             return None
 
     def append_tag_at_index(self, index, tags_in, delay_commit=False):
@@ -1176,7 +1184,7 @@ class BukuDb:
             else:
                 LOGDBG('Title: [%s]', result.title)
 
-            if result.desc and not desc:
+            if result.desc and desc is None:
                 query += ' desc = ?,'
                 arguments += (result.desc,)
 
@@ -1265,7 +1273,7 @@ class BukuDb:
                 LOGERR('URL already exists')
                 return False
             except sqlite3.OperationalError as e:
-                LOGERR(e)
+                self._log_write_error(e)
                 return False
             finally:
                 self.commit_delete(retain_order=retain_order)
@@ -1817,6 +1825,8 @@ class BukuDb:
         if search_operator is None:
             LOGERR("Cannot use both '+' and ',' in same search")
             return []
+        if not qargs:
+            return []
 
         LOGDBG('tags: %s', qargs)
         LOGDBG('search_operator: %s', search_operator)
@@ -1883,12 +1893,14 @@ class BukuDb:
 
         where_clauses, where_args = [], []
         if stag:
-            tag_query = ''.join(stag)
+            tag_query = (stag if isinstance(stag, str) else ' '.join(stag))
             if tag_query in ('', DELIM):
                 return []
             tags, operator, excluded_tags = prep_tag_search(tag_query)
             if operator is None:
                 LOGERR("Cannot use both '+' and ',' in same search")
+                return []
+            if not tags:
                 return []
 
             where_clauses.append(' {} '.format(operator).join(
@@ -2154,6 +2166,9 @@ class BukuDb:
             except IndexError:
                 LOGERR('No matching index')
                 return False
+            except sqlite3.OperationalError as e:
+                self._log_write_error(e)
+                return False
         elif index == 0:  # Remove the table
             return self.cleardb()
         else:  # Remove a single entry
@@ -2187,7 +2202,7 @@ class BukuDb:
                 LOGERR('No matching index %d', index)
                 return False
             except sqlite3.OperationalError as e:
-                LOGERR(e)
+                self._log_write_error(e)
                 return False
 
         return True
@@ -2253,7 +2268,7 @@ class BukuDb:
                     self.conn.commit()
             return True
         except Exception as e:
-            LOGERR('delete_rec_all(): %s', e)
+            self._log_write_error(e, 'delete_rec_all(): %s')
             return False
 
     def cleardb(self, confirm=True):
@@ -2942,7 +2957,7 @@ class BukuDb:
         """
 
         # Connect to input DB
-        conn = sqlite3.connect('file:%s?mode=ro' % path, uri=True)
+        conn = sqlite3.connect('file:%s?mode=ro' % quote(path), uri=True)
 
         cur = conn.cursor()
         res = cur.execute('SELECT DISTINCT fk, parent, title FROM moz_bookmarks WHERE type=1')
@@ -3286,7 +3301,7 @@ n: don't add parent folder as tag
 
         try:
             # Connect to input DB
-            indb_conn = sqlite3.connect('file:%s?mode=ro' % path, uri=True)
+            indb_conn = sqlite3.connect('file:%s?mode=ro' % quote(path), uri=True)
 
             indb_cur = indb_conn.cursor()
             indb_cur.execute('SELECT * FROM bookmarks')
@@ -3413,7 +3428,8 @@ n: don't add parent folder as tag
         Parameters
         ----------
         exitval : int
-            Program exit value.
+            Program exit value. A handled SQLite write failure changes a
+            successful exit to status 1.
         """
 
         if self.conn is not None:
@@ -3423,7 +3439,7 @@ n: don't add parent folder as tag
             except Exception:
                 # ignore errors here, we're closing down
                 pass
-        sys.exit(exitval)
+        sys.exit(exitval or int(self._write_failed))
 
 
 class ExtendedArgumentParser(argparse.ArgumentParser):
@@ -4097,7 +4113,7 @@ def import_xbel(html_soup: BeautifulSoup, add_parent_folder_as_tag: bool, newtag
         except KeyError:
             continue
 
-        title_tag = tag.title.string
+        title_tag = tag.title.string if tag.title else None  # <title> is optional
 
         desc = None
         comment_tag = tag.find('desc')
@@ -4715,13 +4731,13 @@ def prep_tag_search(tags: str) -> Tuple[List[str], Optional[str], Optional[str]]
     if ' - ' in tags:
         tags, excluded_tags = tags.split(' - ', 1)
 
-        excluded_taglist = [delim_wrap(re.escape(t.strip())) for t in excluded_tags.split(',')]
+        excluded_taglist = [delim_wrap(re.escape(t.strip())) for t in excluded_tags.split(',') if t.strip()]
         # join with pipe to construct regex string
         excluded_tags = '|'.join(excluded_taglist)
 
     if exclude_only:
         search_operator = 'OR'
-        tags_ = ['']
+        tags_ = [''] if excluded_tags else []
     else:
         # do not allow combination of search logics in tag inclusion list
         if ' + ' in tags and ',' in tags:
@@ -4733,7 +4749,7 @@ def prep_tag_search(tags: str) -> Tuple[List[str], Optional[str], Optional[str]]
             search_operator = 'AND'
             tag_delim = ' + '
 
-        tags_ = [delim_wrap(t.strip()) for t in tags.split(tag_delim)]
+        tags_ = [delim_wrap(t.strip()) for t in tags.split(tag_delim) if t.strip()]
 
     return tags_, search_operator, excluded_tags
 
@@ -5016,7 +5032,7 @@ def prompt(obj, results, noninteractive=False, deep=False, listtags=False, sugge
 
         # Append or overwrite tags
         if nav.startswith('g '):
-            unique_tags, dic = obj.get_tag_all()
+            unique_tags, dic = bdb.get_tag_all()
             _count = bdb.set_tag(nav[2:], unique_tags)
             if _count == -1:
                 print('Invalid input')
@@ -6673,7 +6689,6 @@ POSITIONAL ARGUMENTS:
 
         # Parse tags into a comma-separated string
         tags = parse_tags(tags_in, edit_input=True)
-        tags = (None if tags == DELIM else tags)
 
         # No arguments to --update, update all
         if not args.update:

@@ -57,6 +57,47 @@ def test_check_unreachable(BukuDb, bdb, capsys):
     ]
 
 
+@pytest.mark.parametrize('args, status', [
+    (['--offline', '-a', 'https://two.example'], 1),
+    (['-u', '1', '--title', 'Changed'], 1),
+    (['-d', '1'], 1),
+    (['-d', '1-2'], 1),
+    (['-d', '0'], 1),
+    (['-i', 'new.md'], 1),
+    (['-i', 'duplicate.md'], 0),
+    (['-p', '1'], 0),
+])
+def test_readonly_db_exit_status(tmp_path, monkeypatch, args, status):
+    """A failed SQLite write must be visible to scripts, including during import."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / 'new.md').write_text('[Two](https://two.example)\n', encoding='utf-8')
+    (tmp_path / 'duplicate.md').write_text('[One](https://one.example)\n', encoding='utf-8')
+    db = buku.BukuDb(dbfile='test.db', chatty=False)
+    db.add_rec('https://one.example', 'One', fetch=False)
+    db.conn.execute('PRAGMA query_only = ON')
+
+    with (
+        mock.patch.object(buku.BukuDb, 'initdb', return_value=(db.conn, db.cur)),
+        mock.patch('buku.read_in', return_value='y'),
+        pytest.raises(SystemExit) as exc,
+    ):
+        buku.main(['--nostdin', '--nc', '--tacit', '--db', 'test.db', *args])
+    assert exc.value.code == status
+
+
+@pytest.mark.parametrize('exitval, expected', [(0, 1), (2, 2)])
+def test_write_failure_survives_later_success(tmp_path, exitval, expected):
+    db = buku.BukuDb(dbfile=str(tmp_path / 'test.db'), chatty=False)
+    db.conn.execute('PRAGMA query_only = ON')
+    assert db.add_rec('https://one.example', fetch=False) is None
+    db.conn.execute('PRAGMA query_only = OFF')
+    assert db.add_rec('https://two.example', fetch=False) is not None
+
+    with pytest.raises(SystemExit) as exc:
+        db.close_quit(exitval)
+    assert exc.value.code == expected
+
+
 @pytest.mark.parametrize('colorstr_env', ['x', '9z9', 'oooooo', 'oxoxo'])
 def test_buku_colors_env(BukuDb, bdb, piped_input, prompt, monkeypatch, caplog, colorstr_env):
     """An invalid BUKU_COLORS value must not crash startup (issue #938)."""
@@ -356,6 +397,20 @@ def test_custom_db(_BukuCrypt, BukuDb, stdin, db, action):
                       mock.call.bdb.print_rec(None, order=[])]
         calls += [mock.call.bdb.close_quit(0)]
     assert wrap.mock_calls == calls
+
+
+@pytest.mark.parametrize('argv, title, tags, desc', [
+    ([], None, None, None),
+    (['--title'], '', None, None),
+    (['--tag'], None, ',', None),
+    (['--comment'], None, None, ''),
+    (['--tag', 'foo,', 'bar'], None, ',bar,foo,', None),
+])
+def test_update_clear_fields(bdb, stdin, argv, title, tags, desc):
+    with pytest.raises(SystemExit):
+        buku.main(['--nostdin', '--update', '1'] + argv)
+    bdb.update_rec.assert_called_once()
+    assert bdb.update_rec.call_args.args[:5] == ({1}, None, title, tags, desc)
 
 
 def test_vacuum(BukuDb, bdb):
