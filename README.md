@@ -81,7 +81,7 @@ To get started right away, jump to the [Quickstart](#quickstart) section. `buku`
 - Shell completion scripts, man page with handy examples
 - Privacy-aware (no unconfirmed user data collection)
 - Can be used as a Python library ([_API documentation_](https://buku.readthedocs.io/en/latest/?badge=latest))
-- Has a compation Web-application ([Bukuserver](https://github.com/jarun/buku/wiki/Bukuserver-%28WebUI%29)) with an HTTP-based API (for personal use only)
+- Has a companion Web-application ([Bukuserver](https://github.com/jarun/buku/wiki/Bukuserver-%28WebUI%29)) with an HTTP-based API (for personal use only)
 
 ### Installation
 
@@ -344,6 +344,11 @@ PROMPT KEYS:
     ?                      show this help
     q, ^D, double Enter    exit buku
 ```
+
+#### Exit status
+
+If SQLite cannot write a bookmark (for example, the database is read-only or the disk is full), `buku` exits with status 1.
+A later successful operation in the same command does not clear the error. Skipping duplicate URLs during import is still allowed.
 
 #### Colors
 

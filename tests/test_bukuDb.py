@@ -906,6 +906,19 @@ def test_importdb_appends_tags_to_bookmark_with_id_zero(bukuDb, monkeypatch):
     assert recs[0].tags_raw == parse_tags(['keep,fromimport'])
 
 
+@pytest.mark.parametrize('name', ['backup#2.db', 'backup%41.db'])
+def test_mergedb_special_characters_in_path(bukuDb, tmp_path, name):
+    bdb = bukuDb(chatty=False)
+    src = BukuDb(dbfile=str(tmp_path / name))
+    src.add_rec('http://one.example', 'one', fetch=False)
+    src.close()
+
+    bdb.mergedb(str(tmp_path / name))
+
+    assert [x.url for x in bdb.get_rec_all()] == ['http://one.example']
+    assert os.listdir(tmp_path) == [name]
+
+
 def test_add_rec_rejects_duplicate_with_id_zero(bukuDb):
     bdb = bukuDb(chatty=False)
     url = 'http://one.example'
@@ -1393,6 +1406,18 @@ def test_list_tags(capsys, bukuDb):
     assert err == ""
 
 
+def test_prompt_edit_tags_after_switching_db(tmpdir, bukuDb):
+    path = tmpdir.join('other.db').strpath
+    other = bukuDb(dbfile=path)
+    _add_rec(other, 'http://one.example', 'title1', ',foo,', '')
+    _add_rec(other, 'http://two.example', 'title2', '', '')
+
+    with mock.patch('builtins.input', side_effect=[f'DB {path}', 'g 1 >> 2', 'q']):
+        prompt(bukuDb(), None)
+
+    assert [x.tags for x in other.get_rec_all()] == ['foo', 'foo']
+
+
 @pytest.mark.parametrize('keyword, expected', [('50%', [1]), ('a_b', [2]), ('%', [1]), ('_', [2]), ('`', [3])])
 def test_searchdb_deep_treats_like_wildcards_literally(bukuDb, keyword, expected):
     bdb = bukuDb()
@@ -1442,6 +1467,24 @@ def test_search_by_tag_treats_like_wildcards_literally(bukuDb, tags, expected):
     _add_rec(bdb, "http://five.com", "", parse_tags(["500"]), "")
 
     assert {r.id for r in bdb.search_by_tag(tags)} == expected
+
+
+@pytest.mark.parametrize('stag, expected', [
+    ('alpha,', [1, 2]),
+    (', alpha', [1, 2]),
+    ('alpha,,red', [1, 2, 3]),
+    ('alpha - red,', [1]),
+    ('- red,', [1, 4]),
+    (', ,', []),
+    ('- ,', []),
+])
+def test_search_by_tag_ignores_empty_tags(bukuDb, stag, expected):
+    bdb = bukuDb()
+    for idx, tags in enumerate(['alpha', 'alpha,red', 'red', 'other'], start=1):
+        _add_rec(bdb, f'https://{idx}.example', 'Common', parse_tags([tags]), '')
+
+    assert sorted(x.id for x in bdb.search_by_tag(stag)) == expected
+    assert [x.id for x in bdb.search_keywords_and_filter_by_tags(['Common'], stag=[stag])] == expected
 
 
 def test_compactdb(bukuDb):
@@ -1732,6 +1775,21 @@ def test_update_rec(bukuDb, tmp_path, kwargs, exp_res):
     bdb = bukuDb(tmp_path / "tmp.db")
     res = bdb.update_rec(**kwargs)
     assert res == exp_res
+
+
+@pytest.mark.parametrize('url, tags_in, desc, expected', [
+    (None, ',', None, ('http://old.url', 'Title', ',', 'Comment')),
+    (None, None, '', ('http://old.url', 'Title', ',foo,', '')),
+    ('http://new.url', None, None, ('http://new.url', 'Fetched title', ',foo,', 'Fetched comment')),
+    ('http://new.url', ',', '', ('http://new.url', 'Fetched title', ',', '')),
+])
+def test_update_rec_clear_fields(bukuDb, url, tags_in, desc, expected):
+    bdb = bukuDb()
+    _add_rec(bdb, 'http://old.url', 'Title', ',foo,', 'Comment')
+    with mock_fetch(title='Fetched title', desc='Fetched comment'):
+        assert bdb.update_rec(1, url, tags_in=tags_in, desc=desc)
+    rec = bdb.get_rec_by_id(1)
+    assert (rec.url, rec.title, rec.tags_raw, rec.desc) == expected
 
 
 @pytest.mark.parametrize("invalid_tag", ["+,", "-,"])
@@ -2217,6 +2275,22 @@ def test_search_keywords_and_filter_by_tags(bukuDb):
     assert [record.id for record in results] == [1]
     assert sum(statement.lstrip().upper().startswith('SELECT') for statement in statements) == 1
     assert bdb.search_keywords_and_filter_by_tags(['Common'], stag=['']) == []
+
+
+@pytest.mark.parametrize('stag, expected', [
+    (['alpha', '+', 'red'], [2]),
+    (['alpha', '-', 'red'], [1]),
+    (['-', 'red'], [1, 4]),
+    (['alpha,', 'machine', 'learning'], [1, 2, 4]),
+])
+def test_search_keywords_and_filter_by_tags_split_args(bukuDb, stag, expected):
+    """The shell splits an unquoted --stag value into multiple arguments."""
+    bdb = bukuDb()
+    for idx, tags in enumerate(['alpha', 'alpha,red', 'red', 'machine learning'], start=1):
+        _add_rec(bdb, f'https://{idx}.example', 'Common', parse_tags([tags]), '')
+
+    assert [x.id for x in bdb.search_keywords_and_filter_by_tags(['Common'], stag=stag)] == expected
+    assert sorted(x.id for x in bdb.search_by_tag(' '.join(stag))) == expected
 
 
 @pytest.mark.parametrize('search_results, exclude_results, exp_res', [
