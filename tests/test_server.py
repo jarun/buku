@@ -1,6 +1,7 @@
 import os
 from typing import Any, Dict
 from http import HTTPStatus
+from unittest import mock
 import pytest
 import flask
 from click.testing import CliRunner
@@ -280,6 +281,19 @@ def test_api_bookmark_range(client):
     assert_response(rd, Response.SUCCESS)
     rd = client.get('/api/bookmarks')
     assert_response(rd, Response.SUCCESS, {'bookmarks': []})
+
+
+@pytest.mark.parametrize('method, json', [('get', None), ('put', {'0': {'title': 'new'}, '1': {'title': 'new'}}), ('delete', None)])
+@pytest.mark.parametrize('end_index', [0, 1])
+def test_api_bookmark_range_from_0(client, method, json, end_index):
+    rd = client.post('/api/bookmarks', json={'url': 'http://example.com', 'title': 'old'})
+    assert_response(rd, Response.SUCCESS, {'index': 1})
+    with mock.patch('buku.read_in', return_value='y') as read_in:
+        rd = getattr(client, method)(f'/api/bookmarks/0/{end_index}', json=json)
+    assert_response(rd, Response.RANGE_NOT_VALID)
+    read_in.assert_not_called()
+    rd = client.get('/api/bookmarks/1')
+    assert_response(rd, Response.SUCCESS, {'url': 'http://example.com', 'title': 'old', 'tags': [], 'description': ''})
 
 
 def test_api_bookmark_search(client):
