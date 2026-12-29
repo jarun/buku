@@ -36,6 +36,11 @@ responses:
     schema:
       $ref: '#/definitions/Response:IllFormedRequest'
 
+  405:
+    description: Request rejected (due to server settings)
+    schema:
+      $ref: '#/definitions/Response:MethodNotAllowed'
+
   409:
     description: Failed to create a bookmark (e.g. duplicate URL)
     schema:

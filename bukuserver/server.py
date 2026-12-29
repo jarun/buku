@@ -60,11 +60,14 @@ def init_locale(app, context_processor=lambda: {}):
 
 # handling popup= URL argument
 def before_request():
+    if flask.current_app.config.get('BUKUSERVER_READONLY') and request.path.startswith('/api/') and request.method != 'GET':
+        return api.Response.METHOD_NOT_ALLOWED(data={'error': 'Operation is disabled in read-only mode.'})
     _post_popup = request.headers.get('Content-Type') != 'application/json' and request.form.get('popup')
     flask.g.popup = request.args.get('popup') or _post_popup
     mode = flask.current_app.config.get('BUKUSERVER_DB_FILE_SWITCH', views.DEFAULT_DB_SWITCH_MODE)
     if mode is not DbSwitchMode.DISABLED and not request.path.startswith('/api/') and request.args.get('db'):
         api.ApiCurrentDbView.switch_db(request.args.get('db'), mode=mode)
+    return None
 
 # applying popup= to the redirect URL
 def after_request(response):

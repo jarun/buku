@@ -50,6 +50,11 @@ responses:
               description: Resolved location of DB file (for debugging purposes)
               example: '/db/file/location/bookmarks.db'
 
+  405:
+    description: Request rejected (due to server settings)
+    schema:
+      $ref: '#/definitions/Response:MethodNotAllowed'
+
   409:
     description: Failed to switch databases
     schema:

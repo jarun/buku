@@ -79,6 +79,13 @@ definitions:
         example: 1
         description: 1 indicates failed completion of the request
 
+  'Response:MethodNotAllowed':
+    allOf:
+      - $ref: '#/definitions/Response:Failure'
+      - properties:
+          message:
+            example: "Action disabled."
+
   'Response:IllFormedRequest':
     allOf:
       - $ref: '#/definitions/Response:Failure'
