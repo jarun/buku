@@ -1283,6 +1283,17 @@ def test_convert_bookmark_set_multiline_title(tmpdir, export_type, importer):
     ]
 
 
+def test_import_xbel_without_title():
+    from bs4 import BeautifulSoup
+
+    from buku import import_xbel
+
+    xbel = ('<xbel version="1.0"><bookmark href="https://example.com/a"/>'
+            '<bookmark href="https://example.com/b"><title>B</title></bookmark></xbel>')
+    res = list(import_xbel(BeautifulSoup(xbel, 'html.parser'), False, None))
+    assert [x[:2] for x in res] == [('https://example.com/a', None), ('https://example.com/b', 'B')]
+
+
 def test_import_xbel_keeps_description():
     from bs4 import BeautifulSoup
 
