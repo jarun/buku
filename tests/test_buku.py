@@ -215,6 +215,11 @@ def test_print_rec_with_filter(capfd, field_filter, exp_res):
         ["tag1, tag2+3", ([",tag1,", ",tag2+3,"], "OR", None)],
         ["tag1 + tag2-3 + tag4", ([",tag1,", ",tag2-3,", ",tag4,"], "AND", None)],
         ["tag1, tag2-3 - tag4, tag5", ([",tag1,", ",tag2-3,"], "OR", ",tag4,|,tag5,")],
+        ["tag1,", ([",tag1,"], "OR", None)],
+        [",tag1,, tag2 - tag4,", ([",tag1,", ",tag2,"], "OR", ",tag4,")],
+        [", ,", ([], "OR", None)],
+        ["- tag4,", ([""], "OR", ",tag4,")],
+        ["- ,", ([], "OR", None)],
     ],
 )
 def test_prep_tag_search(taglist, exp_res):
@@ -1317,6 +1322,17 @@ def test_convert_bookmark_set_multiline_title(tmpdir, export_type, importer):
         ('http://example.org', 'line one line two'),
         ('http://google.com', 'Google'),
     ]
+
+
+def test_import_xbel_without_title():
+    from bs4 import BeautifulSoup
+
+    from buku import import_xbel
+
+    xbel = ('<xbel version="1.0"><bookmark href="https://example.com/a"/>'
+            '<bookmark href="https://example.com/b"><title>B</title></bookmark></xbel>')
+    res = list(import_xbel(BeautifulSoup(xbel, 'html.parser'), False, None))
+    assert [x[:2] for x in res] == [('https://example.com/a', None), ('https://example.com/b', 'B')]
 
 
 def test_import_xbel_keeps_description():

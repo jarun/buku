@@ -345,6 +345,11 @@ PROMPT KEYS:
     q, ^D, double Enter    exit buku
 ```
 
+#### Exit status
+
+If SQLite cannot write a bookmark (for example, the database is read-only or the disk is full), `buku` exits with status 1.
+A later successful operation in the same command does not clear the error. Skipping duplicate URLs during import is still allowed.
+
 #### Colors
 
 `buku` supports custom colors. Visit the wiki page on how to [customize colors](https://github.com/jarun/buku/wiki/Customize-colors) for more details.

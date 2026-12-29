@@ -1,5 +1,6 @@
 buku (unreleased)
 
+- Report a nonzero exit status when SQLite cannot write bookmarks (see #971)
 - Bukuserver: mitigate Host header poisoning via BUKUSERVER_SERVER_NAME config
 
 buku v5.1
