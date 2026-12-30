@@ -3732,7 +3732,8 @@ def convert_bookmark_set(
             '    <DL><p>\n'.format(timestamp))
 
         for row in resultset:
-            out += '        <DT><A HREF="%s" ADD_DATE="%s" LAST_MODIFIED="%s"' % (row.url, timestamp, timestamp)
+            _url = row.url.replace('"', '%22')  # same as Firefox: keep `&` as it is
+            out += '        <DT><A HREF="%s" ADD_DATE="%s" LAST_MODIFIED="%s"' % (_url, timestamp, timestamp)
             if row.tags:
                 out += ' TAGS="' + html.escape(row.tags) + '"'
             out += '>{}</A>\n'.format(html.escape(title(row)))
