@@ -5246,8 +5246,8 @@ def print_rec_with_filter(records, field_filter=0):
         fields = FIELD_FILTER.get(field_filter)
         if fields:
             pattern = '\t'.join('%s' for k in fields)
-            for row in records:
-                print(pattern % tuple(getattr(row, k) for k in fields))
+            for row in records:  # line breaks and tabs are delimiters here, so the values can't have either
+                print(pattern % tuple(re.sub(r'\s*[\t\r\n]\s*', ' ', str(getattr(row, k))) for k in fields))
         else:
             try:
                 columns, _ = os.get_terminal_size()

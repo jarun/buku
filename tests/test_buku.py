@@ -209,6 +209,12 @@ def test_print_rec_with_filter(capfd, field_filter, exp_res):
     assert capfd.readouterr().out == ''.join(f'{s}\n' for s in exp_res)
 
 
+def test_print_rec_with_filter_line_breaks(capfd):
+    records = [(1, 'http://url1.com', 'first  line\r\n    second\tline', ',tag\t1,tag2,', 'desc1')]
+    print_rec_with_filter(records, 4)
+    assert capfd.readouterr().out == '1\thttp://url1.com\tfirst  line second line\ttag 1,tag2\n'
+
+
 @pytest.mark.parametrize(
     "taglist, exp_res",
     [
