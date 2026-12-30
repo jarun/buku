@@ -4337,8 +4337,12 @@ def is_ignored_mime(url):
         True if URL links to ignored MIME, False otherwise.
     """
 
+    # Match on the path only: a query/fragment must neither hide the
+    # extension (e.g. signed 'file.pdf?token=...') nor fake one on an
+    # HTML page (e.g. 'view?file=doc.pdf').
+    path = urlparse(url).path.lower()
     for mime in SKIP_MIMES:
-        if url.lower().endswith(mime):
+        if path.endswith(mime):
             LOGDBG('matched MIME: %s', mime)
             return True
 
