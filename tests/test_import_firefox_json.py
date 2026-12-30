@@ -412,3 +412,15 @@ def test_load_multiple_tags():
 
     assert len(result) == 1
     assert result[0][2] == ",tag1,tag2,"
+
+
+def test_load_bookmark_without_title():
+    """Missing optional fields must not discard an otherwise valid bookmark."""
+    for fields in ({}, {'tags': 'news'}, {'annos': [
+            {'name': 'bookmarkProperties/description', 'value': 'Notes'}]},
+            {'tags': 'news', 'annos': [{'name': 'bookmarkProperties/description', 'value': 'Notes'}]}):
+        entry = {'typeCode': 1, 'uri': 'https://example.com', **fields}
+        items = list(import_firefox_json({'children': [entry]}))
+        assert len(items) == 1
+        assert items[0][:4] == ('https://example.com', '<no title>',
+                                ',news,' if 'tags' in fields else ',', 'Notes' if 'annos' in fields else '')
