@@ -1238,6 +1238,18 @@ def test_export_on(bukuDb, ext, expected):
         assert output.splitlines() == [s.format(timestamp) for s in expected]
 
 
+def test_export_on_last_bookmark_deleted(bukuDb, tmp_path):
+    db = bukuDb()
+    _add_rec(db, 'https://example.org', 'Example', ',work,')
+    with mock_fetch(fetch_status=404):
+        assert db.update_rec(1, del_error={404}, export_on={404})
+    assert not db.get_rec_all()
+
+    backup = tmp_path / 'backup.md'
+    assert db.exportdb(str(backup))
+    assert backup.read_text(encoding='utf-8') == '- [Example (DELETED)](https://example.org) <!-- TAGS: work -->\n'
+
+
 @pytest.fixture(scope="function")
 def refreshdb_fixture():
     # Setup
@@ -2280,6 +2292,17 @@ def test_exportdb_empty_db(bukuDb):
         with NamedTemporaryFile(delete=False) as f2:
             res = db.exportdb(f2.name)
             assert not res
+
+
+def test_exportdb_empty_search_results(bukuDb, tmp_path):
+    db = bukuDb()
+    _add_rec(db, 'https://example.com', 'Example', ',blue,')
+    results = db.search_by_tag('red')
+    assert results == []
+
+    output = tmp_path / 'bookmarks.md'
+    assert not db.exportdb(str(output), results)
+    assert not output.exists()
 
 
 def test_exportdb_single_rec(bukuDb, tmpdir):
