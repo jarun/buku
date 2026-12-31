@@ -2804,21 +2804,22 @@ class BukuDb:
 
         count = 0
 
-        if not resultset:
+        if resultset is None or self._to_export is not None:
             resultset = self.get_rec_all(order=order)
-            if not resultset:
-                print('No records found')
-                return False
 
         old = self._to_export or {}
         if self._to_export is not None:
-            _resultset = dict(old)
+            # Deleted bookmarks are stored as full records, redirects as old URLs.
+            _resultset = {url: row for url, row in old.items() if isinstance(row, BookmarkVar)}
             _resultset.update({x.url: x for x in resultset if x.url in old})
             resultset = self._sort(_resultset.values(), order)
             self._to_export = None
             if not resultset:
                 print('No records to export')
                 return False
+        elif not resultset:
+            print('No records found')
+            return False
 
         if pick and pick < len(resultset):
             resultset = self._sort(random.sample(resultset, pick), order)
