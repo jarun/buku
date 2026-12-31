@@ -2073,6 +2073,20 @@ def test_sort_and_reorder(bukuDb, fields, ignore_case, expected):
     assert [x.url for x in bdb.get_rec_all()] == expected
 
 
+@pytest.mark.parametrize('tag, other', [('a_b', 'axb'), ('50%', '500'), ("bob's`_%", "bob's`x")])
+def test_order_by_literal_tag(bukuDb, tag, other):
+    bdb = bukuDb()
+    _add_rec(bdb, 'https://example.com/other', tags_in=parse_tags([other]))
+    _add_rec(bdb, 'https://example.com/match', tags_in=parse_tags([tag]))
+    order = ['-#' + tag, '+id']
+    expected = ['https://example.com/match', 'https://example.com/other']
+
+    assert [x.url for x in bdb._sort(bdb.get_rec_all(), order)] == expected
+    assert [x.url for x in bdb.get_rec_all(order=order)] == expected
+    bdb.reorder(order)
+    assert [x.url for x in bdb.get_rec_all()] == expected
+
+
 @pytest.mark.parametrize('fields, for_db, expected', [
     (lambda: filter(None, ['url']), True, [('url', True)]),
     (lambda: filter(None, ['+url', '-id']), True, [('url', True), ('id', False)]),
@@ -2094,7 +2108,7 @@ def test_ordering(bukuDb, fields, for_db, expected):
     (True, ['+title', '-tags', 'description', 'index', 'uri'],
      'LOWER(metadata) ASC, LOWER(tags) DESC, LOWER(desc) ASC, id ASC, LOWER(url) ASC'),
     (True, ['#foo', '# BaR ', "-# b'A'z ", '# invalid, tag '],
-     "tags LIKE '%,foo,%' ASC, tags LIKE '%,bar,%' ASC, tags LIKE '%,b''a''z,%' DESC")
+     "tags LIKE '%,foo,%' ESCAPE '`' ASC, tags LIKE '%,bar,%' ESCAPE '`' ASC, tags LIKE '%,b''a''z,%' ESCAPE '`' DESC")
 ])
 def test_order(bukuDb, fields, ignore_case, expected):
     assert bukuDb()._order(fields, ignore_case=ignore_case) == expected
