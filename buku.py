@@ -490,6 +490,7 @@ class BukuDb:
         self.conn, self.cur = BukuDb.initdb(dbfile, self.chatty)
         self._is_closed = False
         self._write_failed = False
+        self._export_failed = False
         self.lock = threading.RLock()  # repeatable lock, only blocks *concurrent* access
         self._to_export = None  # type: Optional[Dict[str, str | BookmarkVar]]
         self._to_delete = None  # type: Optional[int | Sequence[int] | Set[int] | range]
@@ -2873,6 +2874,7 @@ class BukuDb:
                 return True
         except OSError as e:
             LOGERR(e)
+            self._export_failed = True
         return False
 
     def traverse_bm_folder(self, sublist, unique_tag, folder_name, add_parent_folder_as_tag):
@@ -3430,8 +3432,8 @@ n: don't add parent folder as tag
         Parameters
         ----------
         exitval : int
-            Program exit value. A handled SQLite write failure changes a
-            successful exit to status 1.
+            Program exit value. A handled SQLite write or export failure changes
+            a successful exit to status 1.
         """
 
         if self.conn is not None:
@@ -3441,7 +3443,7 @@ n: don't add parent folder as tag
             except Exception:
                 # ignore errors here, we're closing down
                 pass
-        sys.exit(exitval or int(self._write_failed))
+        sys.exit(exitval or int(self._write_failed or self._export_failed))
 
 
 class ExtendedArgumentParser(argparse.ArgumentParser):

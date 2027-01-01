@@ -98,6 +98,19 @@ def test_write_failure_survives_later_success(tmp_path, exitval, expected):
     assert exc.value.code == expected
 
 
+def test_export_failure_exit_status(tmp_path):
+    db_path = tmp_path / 'test.db'
+    db = buku.BukuDb(dbfile=str(db_path), chatty=False)
+    db.add_rec('https://one.example', 'One', fetch=False)
+    db.close()
+
+    with pytest.raises(SystemExit) as exc:
+        buku.main(['--nostdin', '--nc', '--tacit', '--db', str(db_path),
+                   '--export', str(tmp_path / 'missing' / 'export.html')])
+
+    assert exc.value.code == 1
+
+
 @pytest.mark.parametrize('colorstr_env', ['x', '9z9', 'oooooo', 'oxoxo'])
 def test_buku_colors_env(BukuDb, bdb, piped_input, prompt, monkeypatch, caplog, colorstr_env):
     """An invalid BUKU_COLORS value must not crash startup (issue #938)."""
