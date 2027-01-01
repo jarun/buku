@@ -70,6 +70,8 @@ def readonly_client(app):
 def test_api_readonly(readonly_client):
     rd = readonly_client.get('/api/bookmarks')
     assert_response(rd, Response.SUCCESS, {'bookmarks': []})
+    assert readonly_client.head('/api/bookmarks').status_code == 200
+    assert readonly_client.options('/api/bookmarks').status_code == 200
 
     rd = readonly_client.post('/api/bookmarks', json={'url': 'http://example.com'})
     assert_response(rd, Response.METHOD_NOT_ALLOWED, {'error': 'Operation is disabled in read-only mode.'})

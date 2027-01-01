@@ -60,7 +60,8 @@ def init_locale(app, context_processor=lambda: {}):
 
 # handling popup= URL argument
 def before_request():
-    if flask.current_app.config.get('BUKUSERVER_READONLY') and request.path.startswith('/api/') and request.method != 'GET':
+    if (flask.current_app.config.get('BUKUSERVER_READONLY') and request.path.startswith('/api/') and
+            request.method not in ('GET', 'HEAD', 'OPTIONS')):
         return api.Response.METHOD_NOT_ALLOWED(data={'error': 'Operation is disabled in read-only mode.'})
     _post_popup = request.headers.get('Content-Type') != 'application/json' and request.form.get('popup')
     flask.g.popup = request.args.get('popup') or _post_popup
