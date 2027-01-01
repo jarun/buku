@@ -447,7 +447,7 @@ def test_to_temp_file_content(url, title_in, tags_in, desc):
     else:
         title_text = title_in
     res = buku.to_temp_file_content(url, title_in, tags_in, desc)
-    lines = """# Lines beginning with "#" will be stripped.
+    lines = """# Lines beginning with "#" will be stripped (prepend "\\" to keep them).
 # Add URL in next line (single line).{}
 # Add TITLE in next line (single line). Leave blank to web fetch, "-" for no title.{}
 # Add comma-separated TAGS in next line (single line).{}
@@ -476,6 +476,10 @@ def test_to_temp_file_content(url, title_in, tags_in, desc):
             ),
             ("example.com", "title", ",tags,", "desc"),
         ),
+        (
+            '# note\nexample.com\n\\#title\n# note\n\\#tag\ndesc\n#stripped\n\\#kept',
+            ('example.com', '#title', ',#tag,', 'desc\n#kept'),
+        ),
     ],
 )
 def test_parse_temp_file_content(content, exp_res):
@@ -498,6 +502,24 @@ def test_edit_rec():
 
         res = buku.edit_rec(editor, *args)
         assert res == m_ptfc.return_value
+
+
+@pytest.mark.parametrize('title, tags, desc, exp_title, exp_desc', [
+    ('#hashtag title', ',tag,', 'desc, text', '#hashtag title', 'desc, text'),
+    ('title', ',#tag,other,', 'desc, text', 'title', 'desc, text'),
+    ('title', ',tag,', 'desc\n## keywords, from the page', 'title', 'desc\n## keywords, from the page'),
+    ('title', ',tag,', '#one\r\n#two\r#three', 'title', '#one\n#two\n#three'),
+    ('\\#title', ',\\\\#tag,', '\\#one\n\\\\#two\n\\three #four', '\\#title', '\\#one\n\\\\#two\n\\three #four'),
+    ('title in\r\n  two lines', ',tag,', 'desc, text', 'title in two lines', 'desc, text'),
+])
+def test_edit_rec_unchanged(title, tags, desc, exp_title, exp_desc):
+    """Saving the file without changes keeps every field in its place."""
+    import buku
+
+    with mock.patch('subprocess.call', return_value=0):
+        res = buku.edit_rec('fake-editor', 'https://example.com', title, tags, desc)
+
+    assert res == ('https://example.com', exp_title, tags, exp_desc)
 
 
 @pytest.mark.skipif(sys.platform != 'win32', reason='only Windows needs help finding non-.exe editors')
