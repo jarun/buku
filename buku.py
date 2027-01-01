@@ -2,7 +2,7 @@
 #
 # Bookmark management utility
 #
-# Copyright © 2015-2026 Arun Prakash Jana <engineerarun@gmail.com>
+# Copyright © 2015-2027 Arun Prakash Jana <engineerarun@gmail.com>
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -59,7 +59,7 @@ from bs4 import BeautifulSoup
 from bs4.dammit import EncodingDetector
 from urllib3.util import Retry, make_headers
 
-__version__ = '5.1.1'
+__version__ = '5.2'
 __author__ = 'Arun Prakash Jana <engineerarun@gmail.com>'
 __license__ = 'GPLv3'
 
@@ -125,7 +125,7 @@ FIELD_FILTER = {
 ALL_FIELDS = ('id', 'url', 'title', 'desc', 'tags')
 JSON_FIELDS = {'id': 'index', 'url': 'uri', 'desc': 'description'}
 
-USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64; rv:145.0) Gecko/20100101 Firefox/145.0'
+USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0'
 MYHEADERS = None  # Default dictionary of headers
 MYPROXY = None  # Default proxy
 TEXT_BROWSERS = ['elinks', 'links', 'links2', 'lynx', 'w3m', 'www-browser']
@@ -3498,7 +3498,7 @@ SYMBOLS:
       #                    tags
 
 Version %s
-Copyright © 2015-2026 %s
+Copyright © 2015-2027 %s
 License: %s
 Webpage: https://github.com/jarun/buku
 ''' % (__version__, __author__, __license__))

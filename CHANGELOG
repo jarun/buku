@@ -1,7 +1,55 @@
-buku (unreleased)
+buku v5.2
+2027-01-01
 
-- Report a nonzero exit status when SQLite cannot write bookmarks (see #971)
-- Bukuserver: mitigate Host header poisoning via BUKUSERVER_SERVER_NAME config
+- bukuserver: enforce read-only mode on mutating API requests
+- bukuserver: prevent fetching IP-based URLs unless explicitly permitted
+- bukuserver: block open redirects in the bookmark swap endpoint
+- bukuserver: mitigate Host header poisoning via `BUKUSERVER_SERVER_NAME`
+- bukuserver: support switching the active database
+- bukuserver: parse bookmark refresh thread counts as integers
+- report SQLite write failures with exit status 1, even if later operations succeed
+- return a nonzero status when export files cannot be opened
+- handle database paths containing `#`, `%`, or other special characters
+- preserve tag merges when imported records are rejected
+- clear tags and comments when explicitly empty during updates
+- import XBEL bookmarks without titles
+- prefer Atom alternate links during import
+- set titles, descriptions, and tags correctly across Atom/RSS/XBEL imports
+- preserve descriptions in RSS/Atom export-import round trips
+- escape titles, tags, and descriptions in HTML exports
+- escape RSS/Atom titles and keep Markdown/org titles on one line
+- preserve letters, Unicode numbers, `#`, and `%` in org-mode tags
+- delay retries during update/dead checks
+- do not wait for `Retry-After` when fetching pages
+- initialize the fetch pool manager safely
+- escape LIKE wildcards in deep and tag searches
+- treat LIKE wildcards literally in `replace_tag`
+- forward regex flags when building search tokens
+- join unquoted multi-word `--stag` arguments and ignore empty terms
+- optimize search, filtering, and reordering
+- fix prompt copy and tag editing across pages and database switches
+- fix adding/removing tags for a single prompt result
+- fix interactive prompt sorting
+- handle EOF and non-TTY input in the interactive prompt
+- keep reverse-video escape sequences inside readline markers
+- validate `BUKU_COLORS` to prevent startup errors
+- find Windows `.cmd` editors on `PATH`
+- add `--dead` to detect broken URLs
+- add `--vacuum` to optimize instead of vacuuming after deletions
+- auto-import from custom and multiple Firefox profiles
+- import plaintext Chromium account bookmarks
+- add `llms.txt` for LLM-readable project documentation
+- support Python 3.15 and drop Python 3.10
+
+-------------------------------------------------------------------------------
+
+buku v5.1.1
+2026-02-11
+
+- fix default database path handling in `BukuCrypt`
+- include bukuserver API documentation in source distributions
+
+-------------------------------------------------------------------------------
 
 buku v5.1
 2025-12-07
@@ -22,8 +70,10 @@ buku v5.1
 - Bukuserver: migrate from Bootstrap v3 to v4
 - migrate to the upcoming flask-admin v2 (see #753)
 
+-------------------------------------------------------------------------------
+
 buku v5.0
-2025-04-37
+2025-04-27
 
 - removed URL shorten/expand feature (see #815)
 - fix "htttp" typos in tests (@chenrui333)

@@ -337,7 +337,7 @@ PROMPT KEYS:
     o id|range [...]       browse bookmarks by indices and/or ranges
     p id|range [...]       print bookmarks by indices and/or ranges
     w [editor|id]          edit and add or update a bookmark
-    c id                   copy URL at search result index to clipboard
+    c id                   copy url at search result index to clipboard
     DB [name]              check existing DB list or switch to another DB
                            (use full/dir path to switch folders)
                            '~.' can be used as shortcut for default DB
@@ -618,7 +618,7 @@ You may encounter issues with GUI editors which maintain only one instance by de
 - [Johnathan Jenkins](https://github.com/shaggytwodope)
 - [SZ Lin](https://github.com/szlin)
 
-Copyright © 2015-2026 [Arun Prakash Jana](mailto:engineerarun@gmail.com)
+Copyright © 2015-2027 [Arun Prakash Jana](mailto:engineerarun@gmail.com)
 <br>
 <p><a href="https://gitter.im/jarun/buku"><img src="https://img.shields.io/gitter/room/jarun/buku.svg?maxAge=2592000" alt="gitter chat" /></a></p>
 
