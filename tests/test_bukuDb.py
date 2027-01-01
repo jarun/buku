@@ -116,6 +116,9 @@ class TestBukuDb(unittest.TestCase):
         os.environ["XDG_DATA_HOME"] = TEST_TEMP_DIR_PATH
         rmdb(self.bdb)
 
+    def _tagset(self, index):
+        return _tagset(self.bdb.get_rec_by_id(index).tags_raw)
+
     @pytest.mark.non_tox
     def test_get_default_dbdir(self):
         dbdir_expected = TEST_TEMP_DBDIR_PATH
@@ -305,6 +308,17 @@ class TestBukuDb(unittest.TestCase):
             # get updated tags from db
             from_db = get_tags_at_idx(i)
             self.assertNotIn(to_delete, from_db)
+
+    def test_delete_tag_at_index_ignores_case(self):
+        tags = ",a,b,vim,zażółć,"
+        for i in (1, 2):
+            _add_rec(self.bdb, f"https://a.example/{i}", title_in="t", tags_in=tags)
+
+        self.bdb.delete_tag_at_index(1, "Vim, ZAŻÓŁĆ")
+        self.assertEqual(self._tagset(1), {"a", "b"})
+        self.bdb.delete_tag_at_index(0, "A, Vim", chatty=False)
+        self.assertEqual(self._tagset(1), {"b"})
+        self.assertEqual(self._tagset(2), {"b", "zażółć"})
 
     def test_search_keywords_and_filter_by_tags(self):
         # adding bookmark
@@ -743,6 +757,22 @@ class TestBukuDb(unittest.TestCase):
         self.assertEqual(out.getvalue().strip(), "Index 1 updated")
         self.assertEqual(_tagset(self.bdb.get_rec_by_id(1).tags_raw), {"replaced"})
         self.assertEqual(_tagset(self.bdb.get_rec_by_id(3).tags_raw), {"axb"})
+
+    def test_replace_tag_ignores_case(self):
+        for url, tags in [("https://a.example/1", "vim,zażółć"), ("https://a.example/2", "gvim")]:
+            _add_rec(self.bdb, url, title_in="t", tags_in=tags)
+
+        self.bdb.replace_tag("Vim", ["editor"])
+        self.assertEqual(self._tagset(1), {"editor", "zażółć"})
+        self.bdb.replace_tag(" ZAŻÓŁĆ ", ["pl"])
+        self.assertEqual(self._tagset(1), {"editor", "pl"})
+        self.assertEqual(self._tagset(2), {"gvim"})
+        with self.assertRaises(ValueError):
+            self.bdb.replace_tag("Editor", ["editor"])
+
+        with mock.patch("builtins.input", return_value="y"):
+            self.bdb.replace_tag("PL")
+        self.assertEqual(self._tagset(1), {"editor"})
 
     def test_replace_tag(self):
         indices = []
