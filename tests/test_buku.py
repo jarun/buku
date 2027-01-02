@@ -1316,6 +1316,18 @@ def test_convert_bookmark_set_html_escapes():
     assert "<DD>Use &quot;open&quot;" in res["data"]
 
 
+def test_convert_bookmark_set_html_quotes_in_url():
+    from bs4 import BeautifulSoup
+
+    from buku import convert_bookmark_set, import_html
+
+    bms = [(1, 'https://www.google.com/search?q="open source"&hl=en', "Search", ",tag,", "", 0)]
+    data = convert_bookmark_set(bms, export_type="html")["data"]
+    res = list(import_html(BeautifulSoup(data, "html.parser"), False, None))
+
+    assert [x[0] for x in res] == ["https://www.google.com/search?q=%22open source%22&hl=en"]
+
+
 def test_convert_bookmark_set_rss_is_valid_xml():
     import xml.etree.ElementTree as ET
     from buku import convert_bookmark_set
