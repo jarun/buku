@@ -632,6 +632,47 @@ def test_fetch_data_does_not_wait_on_retry_after():
     assert res == FetchResult(url, fetch_status=429)
 
 
+@pytest.mark.slow
+@pytest.mark.parametrize('redirects, status, path', [
+    ({'/docs/old': (301, '/docs/new')}, 301, '/docs/new'),
+    ({'/docs/old': (308, 'new?a=1')}, 308, '/docs/new?a=1'),
+    ({'/docs/old': (301, '/v2/old'), '/v2/old': (301, 'new')}, 301, '/v2/new'),
+    ({'/docs/old': (301, '/v2/old'), '/v2/old': (302, 'new')}, 301, '/v2/old'),
+    ({'/docs/old': (302, '/docs/new')}, 200, '/docs/old'),
+])
+def test_fetch_data_relative_redirect(redirects, status, path):
+    """A relative Location must be resolved against the URL it was received from."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    import buku
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            code, location = redirects.get(self.path, (200, None))
+            self.send_response(code)
+            if location:
+                self.send_header('Location', location)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(('127.0.0.1', 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    host = 'http://127.0.0.1:%d' % server.server_port
+    try:
+        with mock.patch('buku.MYHEADERS', {'User-Agent': buku.USER_AGENT}), mock.patch('buku.MYPROXY', None):
+            res = buku.fetch_data(host + '/docs/old')
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    assert (res.url, res.fetch_status) == (host + path, status)
+
+
 @pytest.mark.vcr("tests/vcr_cassettes/test_fetch_data_with_url.yaml")
 @pytest.mark.parametrize(
     "url, exp_res",
