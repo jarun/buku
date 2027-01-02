@@ -2596,6 +2596,8 @@ class BukuDb:
                 vals = [int(x) for x in id.split('-')]
                 if vals[0] > vals[-1]:
                     vals[0], vals[-1] = vals[-1], vals[0]
+                if vals[0] < 1:
+                    raise IndexError('Tag indices start from 1')
 
                 for _id in range(vals[0], vals[-1] + 1):
                     tags += taglist[_id - 1] + DELIM
@@ -2643,7 +2645,7 @@ class BukuDb:
             tags = self.get_tagstr_from_taglist(id_list, taglist)
             if tags == DELIM and flag != 2:
                 return -1
-        except ValueError:
+        except (ValueError, IndexError):
             return -1
 
         if flag != 2:

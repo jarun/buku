@@ -2429,6 +2429,17 @@ def test_read_in_returns_none_on_eof(capsys):
     assert capsys.readouterr().out == ''
 
 
+@pytest.mark.parametrize('cmd', ['g 3 >> 1', 'g 3 > 1', 'g 3 << 1', 'g 1 3 >> 1', 'g 2-3 >> 1', 'g 0-1 >> 1', 'g 3', 'g 0-1'])
+def test_prompt_invalid_tag_index(bukuDb, capsys, cmd):
+    bdb = bukuDb()
+    _add_rec(bdb, 'http://one.com', 'one', ',tag1,')
+    _add_rec(bdb, 'http://two.com', 'two', ',tag2,')
+    with mock.patch('buku.read_in', side_effect=[cmd, 'q']):
+        prompt(bdb, None)
+    assert capsys.readouterr().out == 'Invalid input\n'
+    assert [x.tags for x in bdb.get_rec_all()] == ['tag1', 'tag2']
+
+
 def test_update_all_prompt_eof(bukuDb):
     """The update-all confirmation must decline gracefully on closed stdin (issue #937)."""
     bdb = bukuDb()
