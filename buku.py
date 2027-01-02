@@ -4215,12 +4215,12 @@ def import_html(html_soup: BeautifulSoup, add_parent_folder_as_tag: bool, newtag
             # structure of folders
             # dt
             #   h3 (folder name)
-            #   dl
+            #   dl (within dd, if the folder has a description)
             #       dt
             #           a (could be h3, and continue recursively)
             parents = tag.find_parents('dl')
             for parent in (parents if use_nested_folder_structure else parents[:1]):
-                header = parent.find_previous_sibling('h3')
+                header = (parent if parent.parent.name != 'dd' else parent.parent).find_previous_sibling('h3')
                 if header:
                     if tag.has_attr('tags'):
                         tag['tags'] += (DELIM + strip_delim(header.text))

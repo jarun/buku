@@ -1031,6 +1031,39 @@ def test_import_html_and_add_all_parent(add_all_parent, exp_res):
     assert check_import_html_results_contains(res, exp_res)
 
 
+@pytest.mark.parametrize('nested, expected', [
+    (False, [None, ',toolbar,', ',inner,', ',toolbar,', None]),
+    (True, [None, ',toolbar,', ',inner,toolbar,', ',toolbar,', None]),
+])
+def test_import_html_folder_with_description(nested, expected):
+    from bs4 import BeautifulSoup
+
+    from buku import import_html
+
+    html = """<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<TITLE>Bookmarks</TITLE>
+<H1>Bookmarks Menu</H1>
+
+<DL><p>
+    <DT><A HREF="http://first.com">First</A>
+    <DT><H3 PERSONAL_TOOLBAR_FOLDER="true">Toolbar</H3>
+    <DD>Add bookmarks to this folder to see them displayed on the Bookmarks Toolbar
+    <DL><p>
+        <DT><A HREF="http://a.com">A</A>
+        <DD>about a
+        <DT><H3>Inner</H3>
+        <DL><p>
+            <DT><A HREF="http://b.com">B</A>
+        </DL><p>
+        <DT><A HREF="http://c.com">C</A>
+    </DL><p>
+    <DT><A HREF="http://last.com">Last</A>
+</DL>"""
+    res = list(import_html(BeautifulSoup(html, 'html.parser'), True, None, nested))
+    assert [x[2] for x in res] == expected
+    assert [x[3] for x in res] == [None, 'about a', None, None, None]
+
+
 def test_import_html_and_new_tag():
     from bs4 import BeautifulSoup
 
