@@ -274,7 +274,7 @@ class ApiBookmarkRangeView(MethodView):
     def get(self, start_index: int, end_index: int):
         with DB.get() as bukudb:
             max_index = bukudb.get_max_id() or 0
-            if start_index > end_index or end_index > max_index:
+            if not 0 < start_index <= end_index <= max_index:
                 return Response.RANGE_NOT_VALID()
             result = {'bookmarks': {index: entity(bukudb.get_rec_by_id(index))
                                     for index in range(start_index, end_index + 1)}}
@@ -283,7 +283,7 @@ class ApiBookmarkRangeView(MethodView):
     def put(self, start_index: int, end_index: int):
         with DB.get() as bukudb:
             max_index = bukudb.get_max_id() or 0
-            if start_index > end_index or end_index > max_index:
+            if not 0 < start_index <= end_index <= max_index:
                 return Response.RANGE_NOT_VALID()
             updates = []
             errors = {}
@@ -315,7 +315,7 @@ class ApiBookmarkRangeView(MethodView):
     def delete(self, start_index: int, end_index: int):
         with DB.get() as bukudb:
             max_index = bukudb.get_max_id() or 0
-            if start_index > end_index or end_index > max_index:
+            if not 0 < start_index <= end_index <= max_index:
                 return Response.RANGE_NOT_VALID()
             result_flag = bukudb.delete_rec(None, start_index, end_index, is_range=True, retain_order=True)
             return Response.from_flag(result_flag)
