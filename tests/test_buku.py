@@ -103,6 +103,14 @@ def test_is_bad_url_permit_ip(ip_url, permit_ip):
         ("http://example.com/file.pdf", True),
         ("http://example.com/file.txt", True),
         ("http://example.com/file.jpg", False),
+        # query/fragment must not hide the extension (signed URLs,
+        # download links), nor fake one on an HTML page
+        ("http://example.com/file.pdf?download=1", True),
+        ("http://example.com/file.pdf#page=2", True),
+        ("http://example.com/file.PDF?token=abc", True),
+        ("http://example.com/file.txt?x=1", True),
+        ("http://example.com/view?file=doc.pdf", False),
+        ("http://example.com/view#doc.pdf", False),
     ],
 )
 def test_is_ignored_mime(url, exp_res):
