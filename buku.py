@@ -45,7 +45,6 @@ import time
 import unicodedata
 import webbrowser
 from enum import Enum
-from itertools import chain
 from functools import total_ordering
 from subprocess import DEVNULL, PIPE, Popen
 from typing import Dict, List, Optional, Tuple, NamedTuple, TypedDict, TypeAlias, TypeVar
@@ -1637,25 +1636,8 @@ class BukuDb:
         """
         q0 = 'SELECT * FROM bookmarks'
         if ids:
-            q0 += ' WHERE id in ('
-            for idx in ids:
-                if '-' not in idx:
-                    q0 += idx + ','
-                else:
-                    val = idx.split('-')
-                    if val[0]:
-                        _range = list(map(int, val))
-                        _range[1] += 1
-                        part_ids = range(*_range)
-                    else:
-                        end = int(val[1])
-                        qtemp = 'SELECT id FROM bookmarks ORDER BY id DESC LIMIT {0}'.format(end)
-                        with self.lock:
-                            self.cur.execute(qtemp, [])
-                            part_ids = chain.from_iterable(self.cur.fetchall())
-                    q0 += ','.join(map(str, part_ids))
-            q0 = q0.strip(',')
-            q0 += ')'
+            indices = parse_range(ids, maxidx=self.get_max_id() or 0)
+            q0 += ' WHERE id IN ({})'.format(', '.join(map(str, indices)))
 
         try:
             return self._fetch(q0 + f' ORDER BY {self._order(order)}')
